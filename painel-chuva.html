@@ -3649,9 +3649,10 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   }
   var COR_RITMO = { bom: "#2e9e44", atencao: "#f2c230", ruim: "#d93a2b" };
   function ritmo(p, r) { var pct = p > 0 ? r / p * 100 : null; return { pct: pct, st: pct == null ? null : pct >= 100 ? "bom" : pct >= 90 ? "atencao" : "ruim" }; }
+  function fPct(v) { return fNum(v < 100 ? Math.floor(v) : Math.round(v), 0); }
   function chipRitmo(p, r) {
     var x = ritmo(p, r); if (x.pct == null) return "<span class='src'>–</span>";
-    return '<span class="rchip ' + x.st + '">' + fNum(x.pct, 0) + "%</span>";
+    return '<span class="rchip ' + x.st + '">' + fPct(x.pct) + "%</span>";
   }
   // nome da fazenda e frente a partir da lista de fazendas (quando a planilha traz só o código)
   var cacheFaz = { txt: null, idx: null };
@@ -3740,10 +3741,10 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var quando = per === "hoje" ? (ref === +hoje ? "hoje" : "em " + fData(ref)) : per === "7" ? "nos últimos 7 dias" : "no mês";
     var escala = Math.max(120, xp.pct || 0), larg = Math.min(100, (xp.pct || 0) / escala * 100), alvo = 100 / escala * 100;
     html += '<div class="tr-hero ' + (xp.st || "sem") + '">' +
-      '<div class="tr-pct">' + (xp.pct == null ? "–" : fNum(xp.pct, 0) + "<small>%</small>") + "</div>" +
+      '<div class="tr-pct">' + (xp.pct == null ? "–" : fPct(xp.pct) + "<small>%</small>") + "</div>" +
       '<div class="tr-frase"><b>' + (xp.pct == null ? "Sem previsto " + quando : "do previsto " + quando) + "</b>" +
       "<span>" + fNum(sp.r, 0) + " de " + fNum(sp.p, 0) + u + " transportados. " + (xp.pct == null ? "" : dif < 0 ? "Faltam " + fNum(-dif, 0) + u + "." : "Passou " + fNum(dif, 0) + u + " do previsto.") + "</span></div>" +
-      '<div class="regua" role="img" aria-label="' + attr((xp.pct == null ? "sem previsto" : fNum(xp.pct, 0) + "% do previsto")) + '"><i class="enchido" style="width:' + larg.toFixed(1) + '%"></i><i class="alvo" style="left:' + alvo.toFixed(1) + '%"><span>previsto</span></i></div>' +
+      '<div class="regua" role="img" aria-label="' + attr((xp.pct == null ? "sem previsto" : fPct(xp.pct) + "% do previsto")) + '"><i class="enchido" style="width:' + larg.toFixed(1) + '%"></i><i class="alvo" style="left:' + alvo.toFixed(1) + '%"><span>previsto</span></i></div>' +
       "</div>";
     html += '<div class="tr-kpis" role="group" aria-label="Período">' + PERS.map(function (k) {
       var s = somas[k[0]];
@@ -3767,7 +3768,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         if (x.p > 0) svg += '<rect x="' + (cx - bw / 2) + '" y="' + Y(x.p) + '" width="' + bw + '" height="' + (Y(0) - Y(x.p)) + '" rx="3" fill="var(--dry)" stroke="var(--line-2)"/>';
         if (x.r > 0) svg += '<rect x="' + (cx - bw * .3) + '" y="' + Y(x.r) + '" width="' + bw * .6 + '" height="' + (Y(0) - Y(x.r)) + '" rx="2" fill="' + (st ? COR_RITMO[st] : "var(--brand)") + '"/>';
         svg += '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle"' + (x.d === ref ? ' style="fill:var(--ink);font-weight:600"' : "") + ">" + new Date(x.d).getDate() + "</text>";
-        svg += '<rect x="' + (L + cw * j) + '" y="' + T + '" width="' + cw + '" height="' + (H - T) + '" fill="transparent" data-tip="' + attr("<b>" + fData(x.d) + "</b><br>Previsto: " + fNum(x.p, 0) + u + "<br>Real: " + fNum(x.r, 0) + u + (x.p > 0 ? "<br>" + fNum(x.r / x.p * 100, 0) + "% do previsto" : "")) + '"/>';
+        svg += '<rect x="' + (L + cw * j) + '" y="' + T + '" width="' + cw + '" height="' + (H - T) + '" fill="transparent" data-tip="' + attr("<b>" + fData(x.d) + "</b><br>Previsto: " + fNum(x.p, 0) + u + "<br>Real: " + fNum(x.r, 0) + u + (x.p > 0 ? "<br>" + fPct(x.r / x.p * 100) + "% do previsto" : "")) + '"/>';
       });
       html += svg + '</svg><div class="tr-leg"><span><i style="background:var(--dry);border:1px solid var(--line-2)"></i>Previsto</span><span><i style="background:' + COR_RITMO.bom + '"></i>Real ≥ 100%</span><span><i style="background:' + COR_RITMO.atencao + '"></i>90 a 99%</span><span><i style="background:' + COR_RITMO.ruim + '"></i>abaixo de 90%</span></div>';
     }

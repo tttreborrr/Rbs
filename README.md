@@ -22,6 +22,10 @@ A fonte é a **Bahnschrift**, que já vem no Windows 10 e 11 (o mesmo desenho DI
 
 No topo fica uma faixa estreita de **Chuva**: os quatro números lado a lado (chovendo agora, com chuva hoje, próximas 24 h, últimos 7 dias) e, logo abaixo, **Ajustes** (recolhido) com as regras de chuva. Embaixo, o **mapa** fica à esquerda e o **Ritmo de transporte · real × previsto** à direita, com mais espaço para análise (em telas estreitas, um embaixo do outro). O ritmo lê uma planilha com colunas de **previsto** e **real** (e, se houver, **data** e **frente**/fazenda): mostra em destaque quanto do previsto já foi transportado no período escolhido (régua com a marca do previsto); logo abaixo, hoje (ou o último dia com dado), últimos 7 dias e mês, que também servem para trocar o período; um gráfico dos últimos 14 dias (verde ≥ 100% do previsto, amarelo 90–99%, vermelho < 90%) e uma tabela que pode ser vista **por dia, frente, fazenda, talhão ou operação** (conforme as colunas que a planilha tiver: Data, Frente, Fazenda/Projeto, Talhão, Operação). Clicando numa linha (uma fazenda, por exemplo), os números e o gráfico passam a mostrar só ela, e dá para ver o dia a dia dela escolhendo "Dia". Escolhendo uma frente no topo, mostra só ela; se a planilha não tiver a coluna Frente, a frente vem da lista de fazendas.
 
+## Demonstração (dados inventados)
+
+`demo/painel-chuva-demo.html` é o mesmo painel já carregado com 12 fazendas, talhões, estradas, operações e transporte **inventados**, para ver como fica sem precisar das planilhas. Ele guarda tudo num espaço separado do navegador, então não mistura com o painel de verdade. É gerado com `python3 demo/gerar-demo.py` (rode de novo depois de mudar o `painel-chuva.html`). Não é para levar para a TI: o arquivo para a empresa continua sendo o `painel-chuva.html`.
+
 ## Tela inicial
 
 Ao abrir, aparece a tela para escolher **frentes** e **fazendas**. Clique no nome da frente para marcar todas dela, ou em cada fazenda. Depois clique em **Iniciar**: o painel busca e mostra só as marcadas. O botão **Trocar fazendas** (no topo) volta para essa tela. A escolha fica salva.

@@ -1,6 +1,6 @@
-# Chuva nas Fazendas
+# Indicadores da Frente
 
-Painel para ver, de relance, se está chovendo ou se vai chover em cada fazenda.
+Painel por frente de carregamento com três indicadores: chuva em cada fazenda, TPC dos talhões e ritmo de transporte (real × previsto).
 Usa os dados gratuitos da [Open-Meteo](https://open-meteo.com/), a mesma fonte das consultas do Excel.
 
 ## Como abrir no computador da empresa (sem instalar nada)
@@ -58,7 +58,7 @@ O navegador lembra a pasta. Em cada visita ele pede uma confirmação (o clique 
 
 Cada talhão é ligado ao shape pelo código do projeto + código do talhão (007-01, 7-01 e 00701 valem igual) ou pelo ID completo (6194007-01). Se a ligação automática falhar, escolha as colunas do shape em "Ligar talhões".
 
-No mapa, **Colorir: Chuva / TPC** troca a cor dos talhões. TPC: **vermelho** abaixo de 30 dias, **amarelo** de 30 a 45 dias, **verde** acima de 45 dias (contorno branco para destacar do satélite). A madeira segura aparece na tabela e ao passar o mouse. Passando o mouse aparecem volume, madeira segura, TPC e datas. A tabela **Madeira nos talhões** ordena por fazenda, talhão, madeira segura, volume, TPC, última operação ou chuva; o botão **Ver** leva o mapa até o talhão. 
+No mapa, os talhões são sempre pintados pelo TPC: **vermelho** abaixo de 30 dias, **amarelo** de 30 a 45 dias, **verde** acima de 45 dias (contorno branco para destacar do satélite). A madeira segura aparece na tabela e ao passar o mouse. Passando o mouse aparecem volume, madeira segura, TPC e datas. A seção **TPC** (recolhida; clique no título para abrir) explica o que é o TPC e traz a tabela, que ordena por fazenda, talhão, madeira segura, volume, TPC, última operação ou chuva; o botão **Ver** leva o mapa até o talhão. A última coluna, **Registros na planilha**, diz quantas linhas da planilha de operações foram somadas em cada talhão. **Ampliar mapa** (no canto do mapa) deixa o mapa na largura toda e mais alto; **Reduzir mapa** volta.
 
 O componente do mapa (Leaflet 1.9.4, licença BSD-2) vem embutido no arquivo; da internet vêm só as imagens do satélite e das ruas (server.arcgisonline.com). Para o mapa continuar leve, os contornos são simplificados ao carregar (tolerância de cerca de 1 metro) e desenhados em canvas.
 
@@ -72,12 +72,12 @@ Os botões de carregar talhões, estradas, pasta e planilha de operações ficam
 
 ## O que aparece
 
-- **Mapa**: mapa de verdade, com zoom, satélite e nomes de estradas (Esri). As fazendas são pintadas pela chuva do momento escolhido; fazenda com chuva pulsa. Se a rede bloquear o mapa, aparece um mapa simples no lugar.
+- **Mapa**: mapa de verdade, com zoom, satélite (padrão) ou mapa de ruas, e nomes de estradas (Esri). Em Configurações do mapa, "Mostrar só os talhões das fazendas da frente escolhida no topo" deixa no mapa só os talhões das fazendas que estão na tela. As fazendas são pintadas pela chuva do momento escolhido; fazenda com chuva pulsa. Se a rede bloquear o mapa, aparece um mapa simples no lugar.
 - **Momento**: Agora, Hoje, Amanhã e os próximos dias. O botão ▶ passa os dias um a um, como um radar.
 - **Frente**: filtra as frentes de carregamento RRP, CPG, ACL etc. (o que vem depois do " - " no nome).
 - **Chuva** (faixa do topo): quantas fazendas estão com chuva agora, no dia escolhido, nas próximas 24 h e quanto choveu nos últimos 7 dias.
-- **Fazendas**: para cada uma, se está chovendo agora, a chuva hora a hora nas próximas 24 h, a previsão dos próximos 7 dias e o total dos últimos 7 dias.
-  Clique numa fazenda para abrir as próximas 48 h, o histórico e o ajuste manual.
+- **Chuva por fazenda** (recolhida; clique no título para abrir): para cada fazenda, se está chovendo agora, a chuva hora a hora nas próximas 24 h, a previsão dos próximos 7 dias e o total dos últimos 7 dias.
+  Clique numa fazenda para abrir as próximas 48 h, o histórico, a comparação dos modelos e os atalhos **Abrir no Windy** e **Abrir no Google Maps**.
 
 ## Modelos de previsão
 
@@ -98,19 +98,13 @@ No fim da página há uma **Legenda** com as cores, siglas, a ficha de cada mode
 
 ## Ajuste manual
 
-Ao abrir uma fazenda, dá para informar:
-
-- a chuva medida no pluviômetro hoje (substitui a previsão do dia);
-- se está chovendo agora, confirmado no campo;
-- uma observação.
-
-O ajuste vale só para o dia e fica salvo no navegador daquele computador.
+Foi retirado. A chuva de cada fazenda vem sempre do modelo escolhido.
 
 ## Lista do mês, logo e arquivo para compartilhar
 
 - A lista colada fica salva no navegador daquele computador.
 - **Baixar painel com esta lista** gera um novo `.html` com a lista, as regras e a logo dentro. Guarde um por mês ou mande pelo Teams.
-- A **logo** é escolhida em "Lista de fazendas, logo e arquivo do mês" (imagem PNG ou JPG do computador).
+- A logo é sempre a da MS Florestal (branca), embutida no arquivo.
 
 ## Trocar a lista de fazendas
 

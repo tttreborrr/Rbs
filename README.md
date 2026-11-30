@@ -69,7 +69,11 @@ O painel lê a planilha com as colunas `ID-Talhão`, `id_projeto`, `cd_talhao`, 
 - **Colhido**: o talhão que tem `data_cto` preenchida (até hoje, inclusive) ou `flag_cto` marcada (S) já foi colhido. No lugar do TPC aparece **Colhido** (na tabela e no mapa, em cinza-escuro).
 - **TPC**: vem da coluna `TPC_Ponderado`. Se a planilha não tiver coluna de TPC, é contado pelos dias desde a data da operação.
 - O nome da fazenda vem da lista de fazendas; se o projeto não estiver na lista, vem de `nom_projeto`.
-- A coluna de madeira segura só aparece se a planilha tiver essa informação.
+- **Madeira segura**: vem da coluna `% Chuva Ajustado` (ou de uma coluna com "madeira segura" no nome). A coluna só aparece na tabela se a planilha tiver essa informação.
+
+## Conferir colunas
+
+Para saber se cada informação está saindo da coluna certa: **Conferir colunas** (embaixo do mapa, em Configurações do mapa › Operações; no topo do Ritmo de transporte; no rodapé; e na tela inicial, depois de carregar a lista de fazendas). A janela mostra, para cada informação que o painel usa, a coluna da planilha de onde ela sai e os valores das 3 primeiras linhas; **Ver a planilha** mostra as 20 primeiras linhas com as colunas usadas destacadas. Se alguma estiver errada, escolha a coluna certa (ou "Não usar") e clique em **Aplicar e ler de novo**. A escolha fica guardada pelo nome da coluna e vale nas próximas leituras (inclusive pela pasta conectada). **Deixar tudo automático** volta à escolha do painel. Se a página foi fechada depois de carregar a planilha, o painel pede para escolher o arquivo de novo.
 
 ## Cores do mapa
 

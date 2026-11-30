@@ -63,11 +63,11 @@ GER = r'''<script>
     estradas.push({ type: "Feature", properties: { TIPO: "Cascalhada", NOME: "Estrada da frente " + fr }, geometry: { type: "LineString", coordinates: pts } });
   });
   // planilha de TPC no mesmo formato da empresa: com data_cto/flag_cto = talhão colhido
-  var ops = ["ID-Talhão;id_projeto;cd_talhao;nom_projeto;data_cto;flag_cto;Volume_Total;TPC_Ponderado"];
+  var ops = ["ID-Talhão;id_projeto;cd_talhao;nom_projeto;data_cto;flag_cto;Volume_Total;TPC_Ponderado;% Chuva Ajustado"];
   talhoes.forEach(function (t) {
     if (rnd() < .15) return;
     var tpc = Math.round(entre(3, 95)), colhido = rnd() < .22, cto = colhido ? diasAtras(Math.round(entre(0, 40))) : "";
-    ops.push([t.faz[0] + "-" + t.cod, t.faz[0], t.cod, t.faz[1] + " - " + t.faz[2], cto, colhido ? "S" : "", br(entre(1500, 22000), 2), tpc].join(";"));
+    ops.push([t.faz[0] + "-" + t.cod, t.faz[0], t.cod, t.faz[1] + " - " + t.faz[2], cto, colhido ? "S" : "", br(entre(1500, 22000), 2), tpc, Math.round(entre(55, 100)) + "%"].join(";"));
   });
   // transporte: real × previsto por dia, nos últimos 45 dias
   var tr = ["Data;Frente;Fazenda;Talhão;Operação;Previsto (m³);Real (m³)"];

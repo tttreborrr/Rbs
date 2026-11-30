@@ -62,15 +62,12 @@ GER = r'''<script>
     var pts = FAZ.filter(function (f) { return f[2] === fr; }).sort(function (p, q) { return p[4] - q[4]; }).map(function (f) { return [f[4], f[3]]; });
     estradas.push({ type: "Feature", properties: { TIPO: "Cascalhada", NOME: "Estrada da frente " + fr }, geometry: { type: "LineString", coordinates: pts } });
   });
-  // operações: alguns talhões sem operação (aparecem brancos), alguns colhidos (cinza escuro)
-  var ops = ["ID;id_projeto;cd_talhao;data_operacao;vlr_volume_ajustado;% Madeira Segura;TPC;Status"];
+  // planilha de TPC no mesmo formato da empresa: com data_cto/flag_cto = talhão colhido
+  var ops = ["ID-Talhão;id_projeto;cd_talhao;nom_projeto;data_cto;flag_cto;Volume_Total;TPC_Ponderado"];
   talhoes.forEach(function (t) {
-    if (rnd() < .18) return;
-    var idade = Math.round(entre(4, 95)), colhido = idade > 55 && rnd() < .4, nOps = 1 + Math.floor(rnd() * 3);
-    for (var k = 0; k < nOps; k++) {
-      var d = Math.max(0, idade - k * Math.round(entre(2, 9)));
-      ops.push([t.faz[0] + t.cod, t.faz[0], t.cod, diasAtras(d), br(entre(280, 2400), 1), br(entre(55, 100), 0) + "%", d, colhido ? "Colhido" : "Em operação"].join(";"));
-    }
+    if (rnd() < .15) return;
+    var tpc = Math.round(entre(3, 95)), colhido = rnd() < .22, cto = colhido ? diasAtras(Math.round(entre(0, 40))) : "";
+    ops.push([t.faz[0] + "-" + t.cod, t.faz[0], t.cod, t.faz[1] + " - " + t.faz[2], cto, colhido ? "S" : "", br(entre(1500, 22000), 2), tpc].join(";"));
   });
   // transporte: real × previsto por dia, nos últimos 45 dias
   var tr = ["Data;Frente;Fazenda;Talhão;Operação;Previsto (m³);Real (m³)"];
@@ -93,7 +90,7 @@ GER = r'''<script>
   var passos = [
     function () { enviar("shpFile", "talhoes-ficticios.geojson", JSON.stringify({ type: "FeatureCollection", features: feats }), "application/geo+json"); },
     function () { enviar("estFile", "estradas-ficticias.geojson", JSON.stringify({ type: "FeatureCollection", features: estradas }), "application/geo+json"); },
-    function () { enviar("opsFile", "operacoes-ficticias.csv", ops.join("\n"), "text/csv"); },
+    function () { enviar("opsFile", "tpc-ficticio.csv", ops.join("\n"), "text/csv"); },
     function () { enviar("trFile", "transporte-ficticio.csv", tr.join("\n"), "text/csv"); try { localStorage.setItem(FLAG, "1"); } catch (e) {} }
   ];
   function proximo(i) { if (i < passos.length) { passos[i](); setTimeout(function () { proximo(i + 1); }, 700); } }

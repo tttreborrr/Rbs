@@ -823,6 +823,41 @@ button { cursor: pointer; }
 .msbar { display: inline-block; width: 70px; height: 8px; border-radius: 4px; background: var(--dry); overflow: hidden; vertical-align: middle; margin-right: 8px; }
 .msbar i { display: block; height: 100%; border-radius: 4px; }
 .tpcchip { display: inline-block; min-width: 36px; text-align: center; padding: 2px 8px; border-radius: 999px; font: 600 12px var(--font-data); color: #12201a; border: 1px solid var(--line-2); }
+.tpcchip.colhido { background: #3d4340; color: #fff; border-color: transparent; padding-inline: 10px; }
+.leg-cor { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; padding: 2px 4px; margin: -2px -4px; border-radius: 5px; white-space: nowrap; }
+.leg-cor:hover { background: var(--bg); }
+.leg-cor:focus-visible { outline: 2px solid var(--rain-2); }
+.leg-cor .sw, .cor-btn .sw { margin: 0; }
+.leg-dica { font-size: 11.5px; color: var(--muted); }
+.sw.xadrez, .pk-amostra { background-image: linear-gradient(45deg, #c9cfc7 25%, transparent 25%, transparent 75%, #c9cfc7 75%), linear-gradient(45deg, #c9cfc7 25%, #fff 25%, #fff 75%, #c9cfc7 75%); background-size: 8px 8px; background-position: 0 0, 4px 4px; position: relative; overflow: hidden; }
+.sw.xadrez > i, .pk-amostra > i { position: absolute; inset: 0; }
+.cores-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.cor-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 9px 4px 6px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); cursor: pointer; }
+.cor-btn:hover { border-color: var(--brand); }
+.pk { position: fixed; z-index: 1300; width: 272px; background: var(--panel); color: var(--ink); border: 1px solid var(--line-2); border-radius: 12px; box-shadow: 0 14px 40px rgba(18,32,26,.28); padding: 12px; display: grid; gap: 10px; font-size: 12.5px; }
+.pk-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pk-top b { font-size: 13.5px; }
+.pk-x { border: 0; background: none; font-size: 20px; line-height: 1; width: 30px; height: 30px; border-radius: 6px; color: var(--ink-2); cursor: pointer; }
+.pk-x:hover { background: var(--bg); }
+.pk-sv { position: relative; height: 150px; border-radius: 8px; cursor: crosshair; touch-action: none; }
+.pk-mira { position: absolute; width: 16px; height: 16px; margin: -8px 0 0 -8px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 1px 4px rgba(0,0,0,.4); pointer-events: none; }
+.pk-hue { -webkit-appearance: none; appearance: none; width: 100%; height: 14px; border-radius: 999px; margin: 2px 0; background: linear-gradient(90deg, #f00, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00); }
+.pk-hue::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--pk-cor, #f00); border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3), 0 1px 4px rgba(0,0,0,.35); cursor: pointer; }
+.pk-hue::-moz-range-thumb { width: 16px; height: 16px; border-radius: 50%; background: var(--pk-cor, #f00); border: 3px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.3); }
+.pk-linha { display: flex; align-items: center; gap: 6px; }
+.pk-rot { color: var(--ink-2); font-weight: 600; min-width: 34px; }
+.pk-linha input[type=number] { width: 100%; min-width: 0; padding: 6px 4px; text-align: center; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--ink); font: inherit; -moz-appearance: textfield; }
+.pk-linha input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+.pk-gota { flex: none; width: 32px; height: 32px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); color: var(--ink-2); cursor: pointer; display: grid; place-items: center; }
+.pk-gota svg { width: 18px; height: 18px; }
+.pk-op input[type=range] { flex: 1; accent-color: var(--brand); }
+.pk-op output { min-width: 38px; text-align: right; font-weight: 600; }
+.pk-cores { display: grid; gap: 6px; }
+#pkPre { display: flex; flex-wrap: wrap; gap: 6px; }
+#pkPre button { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); cursor: pointer; padding: 0; }
+#pkPre button:focus-visible, .pk-gota:focus-visible, .pk-x:focus-visible { outline: 2px solid var(--rain-2); outline-offset: 1px; }
+.pk-pe { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pk-amostra { width: 64px; height: 28px; border-radius: 6px; border: 1px solid var(--line-2); }
 .tag-col { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 4px; background: #3d4340; color: #fff; font: 600 11.5px var(--font-body); }
 .dc.mini { display: inline-block; padding: 2px 8px; font-size: 11.5px; font-weight: 600; border-radius: 5px; }
 .opmais { padding: 10px; text-align: center; }
@@ -1308,6 +1343,11 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         <button class="btn" id="arOff" type="button" hidden>Remover talhões</button>
         </span>
         <span class="pasta-row">
+          <span class="cfg-tit">Cores</span>
+          <span class="cores-lista" id="coresLista"></span>
+          <button class="btn" id="coresPadrao" type="button">Voltar às cores padrão</button>
+        </span>
+        <span class="pasta-row">
           <span class="cfg-tit">Estradas</span>
           <label class="btn" for="estFile">Carregar estradas (shape, KML)</label>
           <input type="file" id="estFile" multiple accept=".zip,.shp,.dbf,.prj,.cpg,.kml,.kmz,.geojson,.json" hidden>
@@ -1338,7 +1378,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         </span>
       </div>
       <div class="legend" id="legendOps" hidden></div>
-      <div class="legend" id="legendEst" hidden><span><span class="swl" aria-hidden="true"></span>Estradas cascalhadas</span></div>
+      <div class="legend" id="legendEst" hidden><button type="button" class="leg-cor" data-cor="estrada" title="Trocar a cor das estradas"><span class="swl" id="swlEst" aria-hidden="true"></span>Estradas cascalhadas</button></div>
       <div class="legend" id="legendChuva">
         <span><span class="sw" style="background:var(--dry)"></span>Sem chuva (&lt; <span class="lo">4</span> mm)</span>
         <span><span class="sw" style="background:var(--rain-1)"></span>Chuva (<span class="lo">4</span> a <span class="hi">6</span> mm)</span>
@@ -1391,6 +1431,19 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   <textarea id="txtFarms" hidden></textarea>
 </div>
 <div id="tip" role="tooltip"></div>
+<div class="pk" id="pk" hidden role="dialog" aria-modal="false" aria-labelledby="pkNome">
+  <div class="pk-top"><b id="pkNome">Cor</b><button type="button" class="pk-x" id="pkX" aria-label="Fechar">×</button></div>
+  <div class="pk-sv" id="pkSV" aria-label="Clareza e intensidade da cor"><i class="pk-mira" id="pkMira"></i></div>
+  <input type="range" class="pk-hue" id="pkHue" min="0" max="360" step="1" aria-label="Cor">
+  <div class="pk-linha">
+    <span class="pk-rot">RGB</span>
+    <input type="number" id="pkR" min="0" max="255" aria-label="Vermelho"><input type="number" id="pkG" min="0" max="255" aria-label="Verde"><input type="number" id="pkB" min="0" max="255" aria-label="Azul">
+    <button type="button" class="pk-gota" id="pkGota" title="Pegar uma cor da tela" aria-label="Pegar uma cor da tela"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.6 2.6a2 2 0 0 1 2.8 2.8l-1.6 1.6.7.7-1.4 1.4-.7-.7-6.3 6.3-3 .7.7-3 6.3-6.3-.7-.7 1.4-1.4.7.7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+  </div>
+  <label class="pk-linha pk-op" for="pkA"><span class="pk-rot">Opacidade</span><input type="range" id="pkA" min="0" max="100" step="5"><output id="pkAv"></output></label>
+  <div class="pk-cores"><span class="pk-rot">Cores do mapa</span><div id="pkPre"></div></div>
+  <div class="pk-pe"><button type="button" class="btn" id="pkPadrao">Cor padrão</button><span class="pk-amostra"><i id="pkAm"></i></span></div>
+</div>
 
 <script>
 /* Leaflet 1.9.4 (c) Volodymyr Agafonkin, CloudMade; licença BSD-2-Clause; https://leafletjs.com */
@@ -1449,7 +1502,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     state.sort = (s && s.sort) || "rain";
     state.modelSel = (s && s.modelSel) || "ecmwf";
     state.areaOp = s && s.areaOpV2 != null ? s.areaOpV2 : 1;
-    state.cfgMapa = !!(s && s.cfgMapa); state.secAbertas = (s && s.secAbertas) || {}; state.mapWide = !!(s && s.mapWide); state.areasSo = s && s.areasSo != null ? s.areasSo : true; state.pastaAssin = (s && s.pastaAssin) || ""; state.fusoSemPrj = (s && s.fusoSemPrj) || ""; state.trPer = (s && s.trPer) || "7"; state.trAgr = (s && s.trAgr) || "fz"; state.mapaBase = (s && s.mapaBase) || "satelite"; state.verAreas = s ? s.verAreas : true; state.verEstradas = s ? s.verEstradas : true;
+    state.cfgMapa = !!(s && s.cfgMapa); state.secAbertas = (s && s.secAbertas) || {}; state.cores = (s && s.cores) || {}; state.mapWide = !!(s && s.mapWide); state.areasSo = s && s.areasSo != null ? s.areasSo : true; state.pastaAssin = (s && s.pastaAssin) || ""; state.fusoSemPrj = (s && s.fusoSemPrj) || ""; state.trPer = (s && s.trPer) || "7"; state.trAgr = (s && s.trAgr) || "fz"; state.mapaBase = (s && s.mapaBase) || "satelite"; state.verAreas = s ? s.verAreas : true; state.verEstradas = s ? s.verEstradas : true;
     state.cfgAreas = useCfg && CFG.areas && CFG.areas.geo ? CFG.areas : null;
     state.cfgOps = useCfg && CFG.ops && CFG.ops.talhoes ? CFG.ops : null;
     state.cfgEst = useCfg && CFG.estradas && CFG.estradas.geo ? CFG.estradas : null;
@@ -1462,7 +1515,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     else { var cat = parseTalhoes(state.text); state.sel = cat.length <= 30 ? cat.map(key) : []; }
   }
   function save() {
-    try { localStorage.setItem(STORE, JSON.stringify({ secAbertas: state.secAbertas, mapWide: state.mapWide, text: state.text, params: state.params, manual: state.manual, sort: state.sort, modelSel: state.modelSel, logo: state.logo, baseStamp: state.baseStamp, sel: state.sel, areaOpV2: state.areaOp, cfgMapa: state.cfgMapa, areasSo: state.areasSo, pastaAssin: state.pastaAssin, fusoSemPrj: state.fusoSemPrj, trPer: state.trPer, trAgr: state.trAgr, mapaBase: state.mapaBase, verAreas: state.verAreas, verEstradas: state.verEstradas, corAreas: state.corAreas, opSort: state.opSort, mapWide: state.mapWide })); } catch (e) {}
+    try { localStorage.setItem(STORE, JSON.stringify({ cores: state.cores, secAbertas: state.secAbertas, mapWide: state.mapWide, text: state.text, params: state.params, manual: state.manual, sort: state.sort, modelSel: state.modelSel, logo: state.logo, baseStamp: state.baseStamp, sel: state.sel, areaOpV2: state.areaOp, cfgMapa: state.cfgMapa, areasSo: state.areasSo, pastaAssin: state.pastaAssin, fusoSemPrj: state.fusoSemPrj, trPer: state.trPer, trAgr: state.trAgr, mapaBase: state.mapaBase, verAreas: state.verAreas, verEstradas: state.verEstradas, corAreas: state.corAreas, opSort: state.opSort, mapWide: state.mapWide })); } catch (e) {}
   }
 
   // ---------- números ----------
@@ -2490,7 +2543,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         return null;
       }
       if (r && r.tipo === "operacoes") {
-        usarOperacoes({ nome: f.name, aba: r.aba, talhoes: r.talhoes, nLinhas: r.nLinhas }, true);
+        usarOperacoes({ nome: f.name, aba: r.aba, talhoes: r.talhoes, nLinhas: r.nLinhas, rotuloData: r.rotuloData }, true);
         stMsg("Essa é a planilha de operações: " + r.nLinhas.toLocaleString("pt-BR") + " linhas, " + r.talhoes.length.toLocaleString("pt-BR") + " talhões. O TPC aparece no mapa e na tabela depois de Iniciar.", "ok");
         return null;
       }
@@ -3145,6 +3198,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   }
   // TPC = dias desde a operação, sempre contado até hoje (se a planilha não tiver data, usa a coluna TPC)
   function tpcDe(t, qual) {
+    if (t.colhido) return null; // colhido: não tem mais madeira, não tem TPC
+    if (t.tpcCol != null) return t.tpcCol;
     var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
     var ref = qual === "min" ? t.dMax : t.dMin;
     if (ref != null) return Math.max(0, Math.round((+hoje - ref) / 864e5));
@@ -3186,6 +3241,16 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
 
   // ---------- cores das áreas conforme o modo escolhido ----------
   var COR_COLHIDO = "#3d4340";
+  // cores do mapa que cada pessoa pode trocar (cor + opacidade); ficam guardadas no navegador
+  var CORES_PADRAO = {
+    tpc0: { c: "#d93a2b", a: 1 }, tpc1: { c: "#f2c230", a: 1 }, tpc2: { c: "#2e9e44", a: 1 },
+    semTpc: { c: "#ffffff", a: 1 }, colhido: { c: "#3d4340", a: 1 }, contorno: { c: "#ffffff", a: .95 },
+    estrada: { c: "#f1dca4", a: 1 }, estradaBorda: { c: "#2b1d0e", a: .85 }
+  };
+  var NOMES_COR = { tpc0: "TPC menos de 30 dias", tpc1: "TPC de 30 a 45 dias", tpc2: "TPC mais de 45 dias", semTpc: "Talhão sem TPC", colhido: "Talhão colhido",
+    contorno: "Contorno dos talhões", estrada: "Estradas cascalhadas", estradaBorda: "Borda das estradas" };
+  function cor(k) { var x = state.cores && state.cores[k]; return x && /^#[0-9a-f]{6}$/i.test(x.c) ? { c: x.c, a: x.a == null ? 1 : x.a } : CORES_PADRAO[k]; }
+  function corClara(hex) { var n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150; }
   // colhido: a planilha de operações tem status "colhido/concluído" para o talhão, ou o próprio shape diz isso
   function areaColhida(f, t) {
     if (t && t.colhido) return true;
@@ -3193,33 +3258,119 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     return f.__col;
   }
   function estiloArea(f) {
-    if (!OPS) return { fill: true, color: "#8f9893", weight: 1, opacity: .9, fillColor: "#ffffff", fillOpacity: Math.max(.06, state.areaOp) };
+    var cS = cor("semTpc"), cC = cor("contorno");
+    if (!OPS) return { fill: true, color: "#8f9893", weight: 1, opacity: .9, fillColor: cS.c, fillOpacity: cS.a * Math.max(.06, state.areaOp) };
     var t = f.__t ? OPS.idx[f.__t] : null, esc = ESCALA[state.corAreas];
     var v = !t ? null : state.corAreas === "madeira" ? t.ms : tpcDe(t, "max");
     var op = Math.max(.06, state.areaOp);
-    if (areaColhida(f, t)) return { fill: true, color: "#ffffff", weight: 1.2, opacity: .9, fillColor: COR_COLHIDO, fillOpacity: op };
-    if (v == null || (state.corAreas === "madeira" && !(v >= 0.5))) return { fill: true, color: "#8f9893", weight: 1, opacity: .9, fillColor: "#ffffff", fillOpacity: op };
-    var c = esc.cores[classeDe(esc, v)];
-    return { fill: true, color: "#ffffff", weight: 1.6, opacity: .95, fillColor: c, fillOpacity: Math.max(.06, state.areaOp) };
+    if (areaColhida(f, t)) { var cH = cor("colhido"); return { fill: true, color: cC.c, weight: 1.2, opacity: cC.a, fillColor: cH.c, fillOpacity: cH.a * op }; }
+    if (v == null || (state.corAreas === "madeira" && !(v >= 0.5))) return { fill: true, color: "#8f9893", weight: 1, opacity: .9, fillColor: cS.c, fillOpacity: cS.a * op };
+    var cT = cor("tpc" + classeDe(esc, v));
+    return { fill: true, color: cC.c, weight: 1.6, opacity: cC.a, fillColor: cT.c, fillOpacity: cT.a * op };
   }
   function rotuloOps(f) {
     if (!OPS || !f.__t) return "";
     var t = OPS.idx[f.__t]; if (!t) return "";
     return "<hr style='border:0;border-top:1px solid rgba(255,255,255,.25);margin:5px 0'>Talhão <b>" + esc(t.talhao) + "</b> · projeto " + esc(t.proj) +
-      "<br>Madeira segura: <b>" + (t.ms == null ? "–" : fNum(t.ms, 0) + "%") + "</b>" +
-      "<br>Volume ajustado: <b>" + fNum(t.vol, 1) + "</b> (" + t.n + " registro" + (t.n > 1 ? "s" : "") + ")" +
-      "<br>TPC: <b>" + (tpcDe(t, "max") == null ? "–" : tpcDe(t, "max") + " dias") + "</b>" + (t.dMin != null && t.dMin !== t.dMax ? " (a mais recente: " + tpcDe(t, "min") + ")" : "") +
-      "<br>Operação: " + fData(t.dMin) + (t.dMax !== t.dMin ? " a " + fData(t.dMax) : "") + (areaColhida(f, t) ? "<br><b>Colhido</b>" : "");
+      (t.ms == null ? "" : "<br>Madeira segura: <b>" + fNum(t.ms, 0) + "%</b>") +
+      "<br>Volume: <b>" + fNum(t.vol, 1) + "</b> (" + t.n + " registro" + (t.n > 1 ? "s" : "") + ")" +
+      (areaColhida(f, t) ? "<br><b>Colhido</b>" + (t.dCto ? " (CTO em " + fData(t.dCto) + ")" : "") :
+        "<br>TPC: <b>" + (tpcDe(t, "max") == null ? "–" : tpcDe(t, "max") + " dias") + "</b>" + (t.tpcCol == null && t.dMin != null && t.dMin !== t.dMax ? " (a mais recente: " + tpcDe(t, "min") + ")" : "") +
+        (t.dMin != null ? "<br>Operação: " + fData(t.dMin) + (t.dMax !== t.dMin ? " a " + fData(t.dMax) : "") : ""));
   }
   function legendaAreas() {
     var box = document.getElementById("legendOps"), leg = document.getElementById("legendChuva");
     var modo = "tpc";
     leg.hidden = true; box.hidden = false;
     var e = ESCALA[modo];
-    box.innerHTML = "<b>" + e.titulo + "</b>" + e.cores.map(function (c, i) { return '<span><span class="sw" style="background:' + c + ';border-color:' + c + '"></span>' + e.rotulos[i] + "</span>"; }).join("") +
-      '<span><span class="sw" style="background:#ffffff;border:1px solid #8f9893"></span>' + (modo === "madeira" ? "sem madeira segura" : "sem TPC") + "</span>" +
-      '<span><span class="sw" style="background:' + COR_COLHIDO + ';border-color:' + COR_COLHIDO + '"></span>colhido</span>';
+    var item = function (k, txt) { return '<button type="button" class="leg-cor" data-cor="' + k + '" title="Trocar a cor: ' + attr(NOMES_COR[k]) + '">' + amostraCor(k) + txt + "</button>"; };
+    box.innerHTML = "<b>" + e.titulo + "</b>" + e.rotulos.map(function (r, i) { return item("tpc" + i, r); }).join("") + item("semTpc", "sem TPC") + item("colhido", "colhido") +
+      '<span class="leg-dica">Clique numa cor para trocar</span>';
   }
+  // amostra da cor com o xadrez por trás (para dar para ver a opacidade)
+  function amostraCor(k) { var x = cor(k); return '<span class="sw xadrez" aria-hidden="true"><i style="background:' + x.c + ";opacity:" + x.a + '"></i></span>'; }
+  function listaCores() {
+    var box = document.getElementById("coresLista"); if (!box) return;
+    box.innerHTML = Object.keys(CORES_PADRAO).map(function (k) { return '<button type="button" class="cor-btn" data-cor="' + k + '">' + amostraCor(k) + esc(NOMES_COR[k]) + "</button>"; }).join("");
+    var e = cor("estrada"), b = cor("estradaBorda"), sl = document.getElementById("swlEst");
+    if (sl) sl.style.cssText = "background:" + e.c + ";box-shadow:0 0 0 1.5px " + b.c + ";opacity:" + Math.max(.25, e.a);
+  }
+  var tAplicarCores = null;
+  function aplicarCores(final) {
+    pintarAreas(); legendaAreas(); listaCores();
+    clearTimeout(tAplicarCores);
+    tAplicarCores = setTimeout(function () { if (ESTRADAS.geo) desenharEstradas(); if (OPS) renderOps(); save(); }, final ? 0 : 180);
+  }
+  // ---------- seletor de cor (quadro de cor, faixa de matiz, RGB, conta-gotas, opacidade) ----------
+  var PK = { k: null, h: 0, s: 1, v: 1, a: 1 };
+  function hexRgb(h) { var n = parseInt(h.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+  function rgbHex(r, g, b) { return "#" + [r, g, b].map(function (x) { return ("0" + Math.max(0, Math.min(255, Math.round(x))).toString(16)).slice(-2); }).join(""); }
+  function rgbHsv(r, g, b) { r /= 255; g /= 255; b /= 255; var mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, h = 0;
+    if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360; return [h, mx ? d / mx : 0, mx]; }
+  function hsvRgb(h, s, v) { var c = v * s, x = c * (1 - Math.abs((h / 60) % 2 - 1)), m = v - c, r = 0, g = 0, b = 0, i = Math.floor(h / 60) % 6;
+    if (i === 0) { r = c; g = x; } else if (i === 1) { r = x; g = c; } else if (i === 2) { g = c; b = x; } else if (i === 3) { g = x; b = c; } else if (i === 4) { r = x; b = c; } else { r = c; b = x; }
+    return [(r + m) * 255, (g + m) * 255, (b + m) * 255]; }
+  function pkHex() { var c = hsvRgb(PK.h, PK.s, PK.v); return rgbHex(c[0], c[1], c[2]); }
+  function pkDesenhar(semCampos) {
+    var hex = pkHex(), rgb = hexRgb(hex), sv = document.getElementById("pkSV"), pk = document.getElementById("pk");
+    sv.style.background = "linear-gradient(to top, #000, rgba(0,0,0,0)), linear-gradient(to right, #fff, hsl(" + PK.h + ", 100%, 50%))";
+    var m = document.getElementById("pkMira"); m.style.left = (PK.s * 100) + "%"; m.style.top = ((1 - PK.v) * 100) + "%"; m.style.background = hex;
+    document.getElementById("pkHue").value = Math.round(PK.h); pk.style.setProperty("--pk-cor", "hsl(" + PK.h + ", 100%, 50%)");
+    if (!semCampos) { document.getElementById("pkR").value = rgb[0]; document.getElementById("pkG").value = rgb[1]; document.getElementById("pkB").value = rgb[2]; }
+    document.getElementById("pkA").value = Math.round(PK.a * 100); document.getElementById("pkAv").textContent = Math.round(PK.a * 100) + "%";
+    var am = document.getElementById("pkAm"); am.style.background = hex; am.style.opacity = PK.a;
+  }
+  function pkAplicar(final) {
+    if (!PK.k) return;
+    state.cores = Object.assign({}, state.cores); state.cores[PK.k] = { c: pkHex(), a: Math.round(PK.a * 100) / 100 };
+    aplicarCores(final);
+  }
+  function pkDefinir(hex, a) { var c = hexRgb(hex), x = rgbHsv(c[0], c[1], c[2]); if (x[1] > 0.001) PK.h = x[0]; PK.s = x[1]; PK.v = x[2]; if (a != null) PK.a = a; }
+  function abrirSeletor(k, perto) {
+    var pk = document.getElementById("pk"), x = cor(k);
+    PK.k = k; PK.h = 0; pkDefinir(x.c, x.a);
+    document.getElementById("pkNome").textContent = NOMES_COR[k];
+    var vistas = {}, pre = [];
+    Object.keys(CORES_PADRAO).forEach(function (q) { [cor(q).c, CORES_PADRAO[q].c].forEach(function (c) { c = c.toLowerCase(); if (!vistas[c]) { vistas[c] = 1; pre.push(c); } }); });
+    ["#1d5a3a", "#8cc63f", "#1d5fbf", "#a9cdf2", "#000000"].forEach(function (c) { if (!vistas[c]) { vistas[c] = 1; pre.push(c); } });
+    document.getElementById("pkPre").innerHTML = pre.slice(0, 16).map(function (c) { return '<button type="button" data-hex="' + c + '" style="background:' + c + '" aria-label="Usar a cor ' + c + '"></button>'; }).join("");
+    document.getElementById("pkGota").hidden = !window.EyeDropper;
+    pkDesenhar(); pk.hidden = false;
+    var r = perto ? perto.getBoundingClientRect() : null, W = pk.offsetWidth, H = pk.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
+    var left = r ? r.left : (vw - W) / 2, top = r ? r.bottom + 8 : (vh - H) / 2;
+    if (top + H > vh - 8) top = r ? Math.max(8, r.top - H - 8) : 8;
+    pk.style.left = Math.max(8, Math.min(left, vw - W - 8)) + "px"; pk.style.top = Math.max(8, Math.min(top, vh - H - 8)) + "px";
+    pkAnterior = perto || null;
+    document.getElementById("pkHue").focus({ preventScroll: true });
+  }
+  var pkAnterior = null;
+  function fecharSeletor() { var pk = document.getElementById("pk"); if (pk.hidden) return; pk.hidden = true; PK.k = null; aplicarCores(true); if (pkAnterior && document.contains(pkAnterior)) pkAnterior.focus({ preventScroll: true }); }
+  (function () {
+    var sv = document.getElementById("pkSV"), arrastando = false;
+    function mover(e) { var r = sv.getBoundingClientRect(); PK.s = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); PK.v = Math.max(0, Math.min(1, 1 - (e.clientY - r.top) / r.height)); pkDesenhar(); pkAplicar(); }
+    sv.addEventListener("pointerdown", function (e) { arrastando = true; sv.setPointerCapture(e.pointerId); mover(e); });
+    sv.addEventListener("pointermove", function (e) { if (arrastando) mover(e); });
+    sv.addEventListener("pointerup", function () { arrastando = false; });
+    document.getElementById("pkHue").addEventListener("input", function (e) { PK.h = +e.target.value; pkDesenhar(); pkAplicar(); });
+    ["pkR", "pkG", "pkB"].forEach(function (id) {
+      document.getElementById(id).addEventListener("input", function () {
+        var v = ["pkR", "pkG", "pkB"].map(function (q) { var n = +document.getElementById(q).value; return isNaN(n) ? 0 : Math.max(0, Math.min(255, n)); });
+        pkDefinir(rgbHex(v[0], v[1], v[2])); pkDesenhar(true); pkAplicar();
+      });
+    });
+    document.getElementById("pkA").addEventListener("input", function (e) { PK.a = +e.target.value / 100; pkDesenhar(); pkAplicar(); });
+    document.getElementById("pkPre").addEventListener("click", function (e) { var b = e.target.closest("button[data-hex]"); if (!b) return; pkDefinir(b.getAttribute("data-hex")); pkDesenhar(); pkAplicar(); });
+    document.getElementById("pkGota").addEventListener("click", function () {
+      if (!window.EyeDropper) return;
+      new window.EyeDropper().open().then(function (r) { pkDefinir(r.sRGBHex); pkDesenhar(); pkAplicar(); }).catch(function () {});
+    });
+    document.getElementById("pkPadrao").addEventListener("click", function () { var d = CORES_PADRAO[PK.k]; if (!d) return; pkDefinir(d.c, d.a); pkDesenhar(); pkAplicar(); });
+    document.getElementById("pkX").addEventListener("click", fecharSeletor);
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") fecharSeletor(); });
+    document.addEventListener("pointerdown", function (e) { var pk = document.getElementById("pk"); if (!pk.hidden && !pk.contains(e.target) && !e.target.closest("[data-cor]")) fecharSeletor(); });
+    document.addEventListener("click", function (e) { var b = e.target.closest("[data-cor]"); if (!b) return; var k = b.getAttribute("data-cor"); if (PK.k === k) { fecharSeletor(); return; } abrirSeletor(k, b); });
+    document.getElementById("coresPadrao").addEventListener("click", function () { state.cores = {}; fecharSeletor(); aplicarCores(true); });
+  })();
   function pintarModoCor() {
     legendaAreas();
   }
@@ -3233,7 +3384,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var noMapa = {}; if (AREAS.geo) AREAS.geo.features.forEach(function (f) { if (f.__t) noMapa[f.__t] = 1; });
     var lista = OPS.talhoes.map(function (t) {
       var p = normProj(t.proj), ft = cat[p];
-      return { t: t, r: rows[p] || null, nome: ft ? ft.nome.replace(/\s-\s*[^-]+$/, "") : "Projeto " + t.proj, mapa: !!noMapa[t.chave], tpc: tpcDe(t, "max") };
+      return { t: t, r: rows[p] || null, nome: ft ? ft.nome.replace(/\s-\s*[^-]+$/, "") : t.nomeProj ? t.nomeProj.replace(/\s-\s*[^-]+$/, "") : "Projeto " + t.proj, mapa: !!noMapa[t.chave], tpc: tpcDe(t, "max"), colhido: !!t.colhido };
     });
     var soMarcadas = lista.filter(function (x) { return x.r; });
     state.opFiltroVazio = document.getElementById("opSo").checked && !soMarcadas.length;
@@ -3247,8 +3398,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     { c: "faz", t: "Fazenda", v: function (x) { return x.nome + " " + x.t.talhao; } },
     { c: "talhao", t: "Talhão", v: function (x) { return normTalh(x.t.talhao); } },
     { c: "ms", t: "Madeira segura", v: function (x) { return x.t.ms == null ? -1 : x.t.ms; } },
-    { c: "vol", t: "Volume ajustado", v: function (x) { return x.t.vol; } },
-    { c: "tpc", t: "TPC (dias)", v: function (x) { return x.tpc == null ? -1 : x.tpc; } },
+    { c: "vol", t: "Volume", v: function (x) { return x.t.vol; } },
+    { c: "tpc", t: "TPC (dias)", v: function (x) { return x.colhido ? -2 : x.tpc == null ? -1 : x.tpc; } },
     { c: "data", t: "Última operação", v: function (x) { return x.t.dMax == null ? -1 : x.t.dMax; } },
     { c: "chuva", t: "Chuva", v: function (x) { return x.r ? ({ seco: 0, fraca: 1, chuva: 2 })[viewStatus(x.r, state.view)] : -1; } }
   ];
@@ -3259,22 +3410,24 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     lista.sort(function (a, b) { var va = col.v(a), vb = col.v(b); return (va < vb ? -1 : va > vb ? 1 : 0) * s.d || a.nome.localeCompare(b.nome, "pt-BR"); });
     var comMs = lista.filter(function (x) { return x.t.ms >= 0.5; }), vol = lista.reduce(function (a, x) { return a + x.t.vol; }, 0);
     var tpcMax = lista.reduce(function (a, x) { return x.tpc != null && x.tpc > a ? x.tpc : a; }, 0);
-    document.getElementById("opsResumo").innerHTML = (OPS.nLinhas ? "<b>" + OPS.nLinhas.toLocaleString("pt-BR") + "</b> linhas lidas. " : "") + "Mostrando <b>" + lista.length.toLocaleString("pt-BR") + "</b> de " + state.opTotal.toLocaleString("pt-BR") + " talhões, <b>" + comMs.length + "</b> com madeira segura, volume ajustado de <b>" + fNum(vol, 1) + "</b>, TPC máximo de <b>" + tpcMax + " dias</b>" +
+    document.getElementById("opsResumo").innerHTML = (OPS.nLinhas ? "<b>" + OPS.nLinhas.toLocaleString("pt-BR") + "</b> linhas lidas. " : "") + "Mostrando <b>" + lista.length.toLocaleString("pt-BR") + "</b> de " + state.opTotal.toLocaleString("pt-BR") + " talhões" + (function (n) { return n ? ", <b>" + n + "</b> colhido" + (n > 1 ? "s" : "") : ""; })(lista.filter(function (x) { return x.colhido; }).length) + (comMs.length ? ", <b>" + comMs.length + "</b> com madeira segura" : "") + ", volume de <b>" + fNum(vol, 1) + "</b>, TPC máximo de <b>" + tpcMax + " dias</b>" +
       (AREAS.geo ? ". " + (OPS.ligados || 0) + " áreas ligadas ao mapa." : ". Carregue os shapes para ver os talhões no mapa.") +
       (state.opFiltroVazio ? "<br>Nenhum talhão das fazendas marcadas; mostrando todos." : "") + '<br><span class="src">Planilha: ' + esc(OPS.nome) + (OPS.aba ? " (aba " + esc(OPS.aba) + ")" : "") + "</span>";
     var sw = function (k) { return s.c === k ? (s.d < 0 ? " ▼" : " ▲") : ""; };
     var vis = lista.slice(0, opLimite);
-    var html = "<thead><tr>" + OP_COLS.map(function (c) { return '<th><button type="button" data-s="' + c.c + '" class="' + (s.c === c.c ? "on" : "") + '">' + (c.c === "chuva" ? "Chuva (" + viewName(state.view === "now" ? "now" : state.view).toLowerCase() + ")" : c.t) + sw(c.c) + "</button></th>"; }).join("") + "<th>Mapa</th><th class='c' title='Quantas linhas da planilha de operações foram somadas em cada talhão'>Registros na planilha</th></tr></thead><tbody>";
+    var temMs = OPS.talhoes.some(function (t) { return t.ms != null; });
+    var cols = OP_COLS.filter(function (c) { return c.c !== "ms" || temMs; });
+    var html = "<thead><tr>" + cols.map(function (c) { return '<th><button type="button" data-s="' + c.c + '" class="' + (s.c === c.c ? "on" : "") + '">' + (c.c === "chuva" ? "Chuva (" + viewName(state.view === "now" ? "now" : state.view).toLowerCase() + ")" : c.c === "data" ? (OPS.rotuloData || c.t) : c.t) + sw(c.c) + "</button></th>"; }).join("") + "<th>Mapa</th><th class='c' title='Quantas linhas da planilha de operações foram somadas em cada talhão'>Registros na planilha</th></tr></thead><tbody>";
     html += vis.map(function (x) {
       var t = x.t, msC = t.ms >= 0.5 ? ESCALA.madeira.cores[classeDe(ESCALA.madeira, t.ms)] : "transparent";
-      var tpcC = x.tpc != null ? ESCALA.tpc.cores[classeDe(ESCALA.tpc, x.tpc)] : "transparent";
+      var tpcC = x.tpc != null ? cor("tpc" + classeDe(ESCALA.tpc, x.tpc)).c : "transparent";
       var st = x.r ? viewStatus(x.r, state.view) : null;
       return '<tr data-k="' + attr(t.chave) + '"' + (x.mapa ? ' class="temmapa"' : "") + ">" +
         "<td><b>" + esc(x.nome) + "</b><br><span class='src'>projeto " + esc(t.proj) + "</span></td>" +
-        "<td class='num'>" + esc(t.talhao) + (t.colhido ? " <span class='tag-col'>colhido</span>" : "") + "</td>" +
-        "<td><span class='msbar'><i style='width:" + Math.max(0, Math.min(100, t.ms || 0)) + "%;background:" + msC + "'></i></span><span class='num'>" + (t.ms == null ? "–" : fNum(t.ms, 0) + "%") + "</span></td>" +
+        "<td class='num'>" + esc(t.talhao) + "</td>" +
+        (!temMs ? "" : "<td><span class='msbar'><i style='width:" + Math.max(0, Math.min(100, t.ms || 0)) + "%;background:" + msC + "'></i></span><span class='num'>" + (t.ms == null ? "–" : fNum(t.ms, 0) + "%") + "</span></td>") +
         "<td class='num c'>" + fNum(t.vol, 1) + "</td>" +
-        "<td><span class='tpcchip' style='background:" + (tpcC === "#2e9e44" ? "#1f7a33" : tpcC) + (x.tpc != null ? ";border-color:transparent" + (ESCALA.tpc.textoEscuro[classeDe(ESCALA.tpc, x.tpc)] ? "" : ";color:#fff") : "") + "'>" + (x.tpc == null ? "–" : x.tpc) + "</span></td>" +
+        "<td>" + (x.colhido ? "<span class='tpcchip colhido' style='background:" + cor("colhido").c + ";color:" + (corClara(cor("colhido").c) ? "#12201a" : "#fff") + "'>Colhido</span>" : "<span class='tpcchip' style='background:" + (tpcC === "#2e9e44" ? "#1f7a33" : tpcC) + (x.tpc != null ? ";border-color:transparent" + (corClara(tpcC) ? "" : ";color:#fff") : "") + "'>" + (x.tpc == null ? "–" : x.tpc) + "</span>") + "</td>" +
         "<td class='num'>" + fData(t.dMax) + (t.dMin != null && t.dMin !== t.dMax ? "<br><span class='src'>desde " + fData(t.dMin) + "</span>" : "") + "</td>" +
         "<td>" + (st ? '<span class="dc ' + st + ' mini">' + LABEL[st] + "</span>" : "<span class='src'>–</span>") + "</td>" +
         "<td>" + (x.mapa ? '<button type="button" class="btn ver">Ver</button>' : "<span class='src'>sem área</span>") + "</td>" +
@@ -3312,9 +3465,9 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   }
 
   // ---------- carregar a planilha de operações ----------
-  function opsParaGuardar() { return { nome: OPS.nome, aba: OPS.aba, talhoes: OPS.talhoes, nLinhas: OPS.nLinhas, campoProj: OPS.campoProj, campoTalh: OPS.campoTalh }; }
+  function opsParaGuardar() { return { nome: OPS.nome, aba: OPS.aba, talhoes: OPS.talhoes, nLinhas: OPS.nLinhas, rotuloData: OPS.rotuloData, campoProj: OPS.campoProj, campoTalh: OPS.campoTalh }; }
   function usarOperacoes(dados, guardar) {
-    OPS = { nome: dados.nome, aba: dados.aba || "", talhoes: dados.talhoes, nLinhas: dados.nLinhas || null, idx: {}, ligados: 0, campoProj: dados.campoProj || "", campoTalh: dados.campoTalh || "" };
+    OPS = { nome: dados.nome, aba: dados.aba || "", talhoes: dados.talhoes, nLinhas: dados.nLinhas || null, rotuloData: dados.rotuloData || "", idx: {}, ligados: 0, campoProj: dados.campoProj || "", campoTalh: dados.campoTalh || "" };
     OPS.talhoes.forEach(function (t) { OPS.idx[t.chave] = t; });
     if (state.corAreas !== "tpc" && guardar) state.corAreas = "tpc";
     ligarTalhoes(); pintarModoCor(); pintarAreas(); painelOps(); renderOps();
@@ -3350,7 +3503,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     document.getElementById("opsInfo").textContent = "Lendo " + f.name + "…";
     percorrerPlanilha(f, ["operacoes"]).then(function (r) {
       if (!r) throw new Error("não achei as colunas. A planilha precisa ter uma coluna de talhão (cd_talhao) e uma de madeira segura ou de volume");
-      usarOperacoes({ nome: f.name, aba: r.aba, talhoes: r.talhoes, nLinhas: r.nLinhas }, true);
+      usarOperacoes({ nome: f.name, aba: r.aba, talhoes: r.talhoes, nLinhas: r.nLinhas, rotuloData: r.rotuloData }, true);
       setMsg(r.talhoes.length + " talhões lidos de " + esc(f.name) + ".", "", 5000);
     }).catch(function (err) { painelOps(); setMsg("Não foi possível ler a planilha de operações: " + esc(err.message) + ".", "err", 10000); });
   });
@@ -3438,9 +3591,9 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     if (estradasLayer) { if (ctlCamadas) ctlCamadas.removeLayer(estradasLayer); estradasLayer.remove(); estradasLayer = null; }
     if (!LM || !ESTRADAS.geo) return;
     var base = { renderer: rendEstradas, pane: "estradasPane", smoothFactor: 1.5 };
-    var contorno = L.geoJSON(ESTRADAS.geo, Object.assign({ interactive: false, style: { color: "#2b1d0e", weight: 7, opacity: .85, lineCap: "round", lineJoin: "round" } }, base));
+    var contorno = L.geoJSON(ESTRADAS.geo, Object.assign({ interactive: false, style: { color: cor("estradaBorda").c, weight: 7, opacity: cor("estradaBorda").a, lineCap: "round", lineJoin: "round" } }, base));
     var linha = L.geoJSON(ESTRADAS.geo, Object.assign({
-      style: { color: "#f1dca4", weight: 3.5, opacity: 1, lineCap: "round", lineJoin: "round" },
+      style: { color: cor("estrada").c, weight: 3.5, opacity: cor("estrada").a, lineCap: "round", lineJoin: "round" },
       onEachFeature: function (f, l) { l.bindTooltip(function () { return rotuloEstrada(f); }, { sticky: true, className: "area-tip" }); }
     }, base));
     estradasLayer = L.layerGroup([contorno, linha]);
@@ -3513,9 +3666,16 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   }
   var RE_COLHIDO = /colhid|conclu|finaliz|encerr/;
   function leitorOperacoes(cab) {
-    var cT = acharCol(cab, [/talh/]), cM = acharCol(cab, [/madeira/, /segura/]), cV = acharCol(cab, [/volume/, /^vlr/]);
+    var cT = acharCol(cab, [/^cd.?talh/, /^cod.*talh/, /^talh/, /talh/]), cM = acharCol(cab, [/madeira/, /segura/]), cV = acharCol(cab, [/volume/, /^vlr/]);
     if (cT < 0 || (cM < 0 && cV < 0)) return null;
-    var cP = acharCol(cab, [/projeto/, /^id.?faz/, /^cod.*faz/, /fazenda/]), cId = acharCol(cab, [/^id$/]), cD = acharCol(cab, [/data/]), cTpc = acharCol(cab, [/^tpc$/, /^tcp$/, /tpc/]), cS = acharCol(cab, [/^status/, /situa/, /^etapa/]);
+    // CTO: data_cto preenchida (até hoje) ou flag_cto marcada = talhão colhido
+    var cCto = acharCol(cab, [/data.?cto/, /^dt.?cto/, /cto.?data/]), cFlag = acharCol(cab, [/flag.?cto/, /cto.?flag/]);
+    var cDop = acharCol(cab, [/data.?oper/, /^dt.?oper/, /^data$/]), cD = cDop >= 0 ? cDop : acharCol(cab.map(function (c, i) { return i === cCto ? "" : c; }), [/data/]);
+    var rotuloData = cD >= 0 ? "Última operação" : cCto >= 0 ? "Data do CTO" : "Última operação";
+    if (cD < 0) cD = cCto;
+    var hojeL = new Date(); hojeL.setHours(23, 59, 59, 0);
+    var cNomeP = acharCol(cab, [/^nom.?proj/, /^nome.?proj/, /^nome.?faz/, /^nom.?faz/]);
+    var cP = acharCol(cab, [/^id.?proj/, /^cd.?proj/, /^cod.*proj/, /projeto/, /^id.?faz/, /^cod.*faz/, /fazenda/]), cId = acharCol(cab, [/^id$/, /^id.?talh/]), cTpc = acharCol(cab, [/^tpc$/, /^tcp$/, /tpc/]), cS = acharCol(cab, [/^status/, /situa/, /^etapa/]);
     var mapa = {}, nLin = 0;
     return {
       tipo: "operacoes",
@@ -3534,14 +3694,17 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         if (d) { if (t.dMin == null || +d < t.dMin) t.dMin = +d; if (t.dMax == null || +d > t.dMax) t.dMax = +d; }
         if (!isNaN(tpc)) t.tpcCol = t.tpcCol == null ? tpc : Math.max(t.tpcCol, tpc);
         if (cS >= 0 && RE_COLHIDO.test(normTxt(l[cS]))) t.colhido = true;
+        if (cNomeP >= 0 && l[cNomeP] && !t.nomeProj) t.nomeProj = String(l[cNomeP]).trim();
+        if (cCto >= 0) { var dc = dataDe(l[cCto]); if (dc && +dc <= +hojeL) { t.colhido = true; t.dCto = Math.max(t.dCto || 0, +dc); } }
+        if (cFlag >= 0 && /^(s|sim|x|1|y|yes|true|ok)$/.test(normTxt(l[cFlag]))) t.colhido = true;
       },
       resultado: function () {
         var talhoes = Object.keys(mapa).map(function (k) {
           var t = mapa[k];
-          return { chave: k, proj: t.proj, talhao: t.talhao, ids: Object.keys(t.ids), vol: t.vol, n: t.n, dMin: t.dMin, dMax: t.dMax, tpcCol: t.tpcCol, colhido: t.colhido,
+          return { chave: k, proj: t.proj, talhao: t.talhao, ids: Object.keys(t.ids), vol: t.vol, n: t.n, dMin: t.dMin, dMax: t.dMax, tpcCol: t.tpcCol, colhido: t.colhido, dCto: t.dCto || null, nomeProj: t.nomeProj || "",
             ms: t.msN ? (t.volMs > 0 ? t.msW / t.volMs : t.msS / t.msN) : null };
         });
-        return talhoes.length ? { talhoes: talhoes, nLinhas: nLin } : null;
+        return talhoes.length ? { talhoes: talhoes, nLinhas: nLin, rotuloData: rotuloData, temTpcCol: cTpc >= 0 } : null;
       }
     };
   }
@@ -3886,7 +4049,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     return !!(d && d.geo);
   });
   painelPasta();
-  pintarModoCor(); aplicarMapaGrande(); painelOps(); aplicarCfgMapa(); painelEstradas(); renderTransporte();
+  pintarModoCor(); listaCores(); aplicarMapaGrande(); painelOps(); aplicarCfgMapa(); painelEstradas(); renderTransporte();
   idbKv("transporte", "get").then(function (d) { if (d && d.linhas) usarTransporte(d, false); });
   (state.cfgEst ? Promise.resolve(state.cfgEst).then(function (d) { idbKv("estradas", "put", d); return d; }) : idbKv("estradas", "get")).then(function (d) {
     if (d && d.geo) usarEstradas(d, false);
@@ -3936,15 +4099,12 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var pts = FAZ.filter(function (f) { return f[2] === fr; }).sort(function (p, q) { return p[4] - q[4]; }).map(function (f) { return [f[4], f[3]]; });
     estradas.push({ type: "Feature", properties: { TIPO: "Cascalhada", NOME: "Estrada da frente " + fr }, geometry: { type: "LineString", coordinates: pts } });
   });
-  // operações: alguns talhões sem operação (aparecem brancos), alguns colhidos (cinza escuro)
-  var ops = ["ID;id_projeto;cd_talhao;data_operacao;vlr_volume_ajustado;% Madeira Segura;TPC;Status"];
+  // planilha de TPC no mesmo formato da empresa: com data_cto/flag_cto = talhão colhido
+  var ops = ["ID-Talhão;id_projeto;cd_talhao;nom_projeto;data_cto;flag_cto;Volume_Total;TPC_Ponderado"];
   talhoes.forEach(function (t) {
-    if (rnd() < .18) return;
-    var idade = Math.round(entre(4, 95)), colhido = idade > 55 && rnd() < .4, nOps = 1 + Math.floor(rnd() * 3);
-    for (var k = 0; k < nOps; k++) {
-      var d = Math.max(0, idade - k * Math.round(entre(2, 9)));
-      ops.push([t.faz[0] + t.cod, t.faz[0], t.cod, diasAtras(d), br(entre(280, 2400), 1), br(entre(55, 100), 0) + "%", d, colhido ? "Colhido" : "Em operação"].join(";"));
-    }
+    if (rnd() < .15) return;
+    var tpc = Math.round(entre(3, 95)), colhido = rnd() < .22, cto = colhido ? diasAtras(Math.round(entre(0, 40))) : "";
+    ops.push([t.faz[0] + "-" + t.cod, t.faz[0], t.cod, t.faz[1] + " - " + t.faz[2], cto, colhido ? "S" : "", br(entre(1500, 22000), 2), tpc].join(";"));
   });
   // transporte: real × previsto por dia, nos últimos 45 dias
   var tr = ["Data;Frente;Fazenda;Talhão;Operação;Previsto (m³);Real (m³)"];
@@ -3967,7 +4127,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   var passos = [
     function () { enviar("shpFile", "talhoes-ficticios.geojson", JSON.stringify({ type: "FeatureCollection", features: feats }), "application/geo+json"); },
     function () { enviar("estFile", "estradas-ficticias.geojson", JSON.stringify({ type: "FeatureCollection", features: estradas }), "application/geo+json"); },
-    function () { enviar("opsFile", "operacoes-ficticias.csv", ops.join("\n"), "text/csv"); },
+    function () { enviar("opsFile", "tpc-ficticio.csv", ops.join("\n"), "text/csv"); },
     function () { enviar("trFile", "transporte-ficticio.csv", tr.join("\n"), "text/csv"); try { localStorage.setItem(FLAG, "1"); } catch (e) {} }
   ];
   function proximo(i) { if (i < passos.length) { passos[i](); setTimeout(function () { proximo(i + 1); }, 700); } }

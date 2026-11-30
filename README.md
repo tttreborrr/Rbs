@@ -62,6 +62,19 @@ No mapa, os talhões são sempre pintados pelo TPC: **vermelho** abaixo de 30 di
 
 O componente do mapa (Leaflet 1.9.4, licença BSD-2) vem embutido no arquivo; da internet vêm só as imagens do satélite e das ruas (server.arcgisonline.com). Para o mapa continuar leve, os contornos são simplificados ao carregar (tolerância de cerca de 1 metro) e desenhados em canvas.
 
+## Planilha de TPC (formato da empresa)
+
+O painel lê a planilha com as colunas `ID-Talhão`, `id_projeto`, `cd_talhao`, `nom_projeto`, `data_cto`, `flag_cto`, `Volume_Total` e `TPC_Ponderado`:
+
+- **Colhido**: o talhão que tem `data_cto` preenchida (até hoje, inclusive) ou `flag_cto` marcada (S) já foi colhido. No lugar do TPC aparece **Colhido** (na tabela e no mapa, em cinza-escuro).
+- **TPC**: vem da coluna `TPC_Ponderado`. Se a planilha não tiver coluna de TPC, é contado pelos dias desde a data da operação.
+- O nome da fazenda vem da lista de fazendas; se o projeto não estiver na lista, vem de `nom_projeto`.
+- A coluna de madeira segura só aparece se a planilha tiver essa informação.
+
+## Cores do mapa
+
+Cada cor do mapa pode ser trocada: clique no quadradinho da legenda embaixo do mapa, ou em **Configurações do mapa › Cores**. Abre um seletor com quadro de cor, faixa de cores, RGB, conta-gotas (pega uma cor da tela, no Edge e no Chrome), cores já usadas no mapa e **opacidade própria de cada cor**. Dá para mudar as três faixas de TPC, talhão sem TPC, colhido, contorno dos talhões, estradas e borda das estradas. A opacidade de cada cor é multiplicada pela barra "Opacidade dos talhões". **Voltar às cores padrão** desfaz tudo. As cores ficam guardadas no navegador de cada pessoa.
+
 ## Estradas cascalhadas
 
 Em **Configurações do mapa › Estradas**, carregue o shape de estradas (linhas: `.zip`, `.shp`+`.dbf`+`.prj`, `.kml`, `.kmz`, `.geojson`). Elas ficam numa camada separada, por cima dos talhões, em bege com contorno escuro, e podem ser ligadas e desligadas no canto do mapa ("Estradas cascalhadas"). Na pasta conectada, arquivos de linhas viram estradas e de polígonos viram talhões automaticamente.

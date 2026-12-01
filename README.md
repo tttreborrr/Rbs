@@ -88,6 +88,12 @@ Cada cor do mapa pode ser trocada: clique no quadradinho da legenda embaixo do m
 
 Em **Configurações do mapa › Estradas**, carregue o shape de estradas (linhas: `.zip`, `.shp`+`.dbf`+`.prj`, `.kml`, `.kmz`, `.geojson`). Elas ficam numa camada separada, por cima dos talhões, em bege com contorno escuro, e podem ser ligadas e desligadas no canto do mapa ("Estradas cascalhadas"). Na pasta conectada, arquivos de linhas viram estradas e de polígonos viram talhões automaticamente.
 
+Em **Configurações do mapa › Estradas** dá para ajustar:
+
+- **Espessura** (1 a 14 px): fica do mesmo tamanho na tela em qualquer zoom;
+- **Listrada (duas cores)**: a estrada alterna a **Cor 1** e a **Cor 2**, com **Tamanho da listra** ajustável;
+- **Cor 1**, **Cor 2** e **Borda**: abrem o seletor de cor, cada uma com sua opacidade (borda com opacidade 0 = sem borda).
+
 ## Configurações do mapa
 
 Os botões de carregar talhões, estradas, pasta e planilha de operações ficam em **⚙ Configurações do mapa** (recolhido). Embaixo do mapa ficam visíveis só a opacidade (100% por padrão) e um resumo do que está carregado.

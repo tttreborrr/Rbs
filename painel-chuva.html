@@ -857,6 +857,7 @@ button { cursor: pointer; }
 .leg-dica { font-size: 11.5px; color: var(--muted); }
 .sw.xadrez, .pk-amostra { background-image: linear-gradient(45deg, #c9cfc7 25%, transparent 25%, transparent 75%, #c9cfc7 75%), linear-gradient(45deg, #c9cfc7 25%, #fff 25%, #fff 75%, #c9cfc7 75%); background-size: 8px 8px; background-position: 0 0, 4px 4px; position: relative; overflow: hidden; }
 .sw.xadrez > i, .pk-amostra > i { position: absolute; inset: 0; }
+.est-estilo { flex: 1 1 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
 .cores-lista { display: flex; flex-wrap: wrap; gap: 6px; }
 .cor-btn { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; padding: 4px 9px 4px 6px; border: 1px solid var(--line-2); border-radius: 6px; background: var(--panel); cursor: pointer; }
 .cor-btn:hover { border-color: var(--brand); }
@@ -1376,7 +1377,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         <span class="pasta-row">
           <span class="cfg-tit">Cores</span>
           <span class="cores-lista" id="coresLista"></span>
-          <button class="btn" id="coresPadrao" type="button">Voltar às cores padrão</button>
+          <button class="btn" id="coresPadrao" type="button">Voltar ao padrão (cores e estradas)</button>
         </span>
         <span class="pasta-row">
           <span class="cfg-tit">Estradas</span>
@@ -1384,6 +1385,14 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
           <input type="file" id="estFile" multiple accept=".zip,.shp,.dbf,.prj,.cpg,.kml,.kmz,.geojson,.json" hidden>
           <span class="ar-info" id="estInfo">Nenhuma estrada carregada</span>
           <button class="btn" id="estOff" type="button" hidden>Remover estradas</button>
+          <span class="est-estilo">
+            <label class="ar-ctl" for="estW">Espessura <input type="range" id="estW" min="1" max="14" step="0.5"> <output id="estWv" class="num"></output></label>
+            <label class="chk" for="estListra"><input type="checkbox" id="estListra"> Listrada (duas cores)</label>
+            <label class="ar-ctl" for="estListraT" id="estListraBox">Tamanho da listra <input type="range" id="estListraT" min="3" max="40" step="1"> <output id="estListraTv" class="num"></output></label>
+            <button type="button" class="cor-btn" data-cor="estrada" id="estCor1">Cor 1</button>
+            <button type="button" class="cor-btn" data-cor="estradaListra" id="estCor2">Cor 2</button>
+            <button type="button" class="cor-btn" data-cor="estradaBorda" id="estCorB">Borda</button>
+          </span>
         </span>
         <span class="pasta-row">
           <span class="cfg-tit">Sem .prj</span>
@@ -1554,7 +1563,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     state.sort = (s && s.sort) || "rain";
     state.modelSel = (s && s.modelSel) || "ecmwf";
     state.areaOp = s && s.areaOpV2 != null ? s.areaOpV2 : 1;
-    state.cfgMapa = !!(s && s.cfgMapa); state.secAbertas = (s && s.secAbertas) || {}; state.cores = (s && s.cores) || {}; state.colunas = (s && s.colunas) || {}; state.mapWide = !!(s && s.mapWide); state.areasSo = s && s.areasSo != null ? s.areasSo : true; state.pastaAssin = (s && s.pastaAssin) || ""; state.fusoSemPrj = (s && s.fusoSemPrj) || ""; state.trPer = (s && s.trPer) || "7"; state.trAgr = (s && s.trAgr) || "fz"; state.mapaBase = (s && s.mapaBase) || "satelite"; state.verAreas = s ? s.verAreas : true; state.verEstradas = s ? s.verEstradas : true;
+    state.cfgMapa = !!(s && s.cfgMapa); state.secAbertas = (s && s.secAbertas) || {}; state.cores = (s && s.cores) || {}; state.estilo = Object.assign({ w: 3.5, listrada: false, listra: 12 }, (s && s.estilo) || {}); state.colunas = (s && s.colunas) || {}; state.mapWide = !!(s && s.mapWide); state.areasSo = s && s.areasSo != null ? s.areasSo : true; state.pastaAssin = (s && s.pastaAssin) || ""; state.fusoSemPrj = (s && s.fusoSemPrj) || ""; state.trPer = (s && s.trPer) || "7"; state.trAgr = (s && s.trAgr) || "fz"; state.mapaBase = (s && s.mapaBase) || "satelite"; state.verAreas = s ? s.verAreas : true; state.verEstradas = s ? s.verEstradas : true;
     state.cfgAreas = useCfg && CFG.areas && CFG.areas.geo ? CFG.areas : null;
     state.cfgOps = useCfg && CFG.ops && CFG.ops.talhoes ? CFG.ops : null;
     state.cfgEst = useCfg && CFG.estradas && CFG.estradas.geo ? CFG.estradas : null;
@@ -1567,7 +1576,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     else { var cat = parseTalhoes(state.text); state.sel = cat.length <= 30 ? cat.map(key) : []; }
   }
   function save() {
-    try { localStorage.setItem(STORE, JSON.stringify({ colunas: state.colunas, cores: state.cores, secAbertas: state.secAbertas, mapWide: state.mapWide, text: state.text, params: state.params, manual: state.manual, sort: state.sort, modelSel: state.modelSel, logo: state.logo, baseStamp: state.baseStamp, sel: state.sel, areaOpV2: state.areaOp, cfgMapa: state.cfgMapa, areasSo: state.areasSo, pastaAssin: state.pastaAssin, fusoSemPrj: state.fusoSemPrj, trPer: state.trPer, trAgr: state.trAgr, mapaBase: state.mapaBase, verAreas: state.verAreas, verEstradas: state.verEstradas, corAreas: state.corAreas, opSort: state.opSort, mapWide: state.mapWide })); } catch (e) {}
+    try { localStorage.setItem(STORE, JSON.stringify({ estilo: state.estilo, colunas: state.colunas, cores: state.cores, secAbertas: state.secAbertas, mapWide: state.mapWide, text: state.text, params: state.params, manual: state.manual, sort: state.sort, modelSel: state.modelSel, logo: state.logo, baseStamp: state.baseStamp, sel: state.sel, areaOpV2: state.areaOp, cfgMapa: state.cfgMapa, areasSo: state.areasSo, pastaAssin: state.pastaAssin, fusoSemPrj: state.fusoSemPrj, trPer: state.trPer, trAgr: state.trAgr, mapaBase: state.mapaBase, verAreas: state.verAreas, verEstradas: state.verEstradas, corAreas: state.corAreas, opSort: state.opSort, mapWide: state.mapWide })); } catch (e) {}
   }
 
   // ---------- números ----------
@@ -3297,10 +3306,10 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   var CORES_PADRAO = {
     tpc0: { c: "#d93a2b", a: 1 }, tpc1: { c: "#f2c230", a: 1 }, tpc2: { c: "#2e9e44", a: 1 },
     semTpc: { c: "#ffffff", a: 1 }, colhido: { c: "#3d4340", a: 1 }, contorno: { c: "#ffffff", a: .95 },
-    estrada: { c: "#f1dca4", a: 1 }, estradaBorda: { c: "#2b1d0e", a: .85 }
+    estrada: { c: "#f1dca4", a: 1 }, estradaListra: { c: "#2b1d0e", a: 1 }, estradaBorda: { c: "#2b1d0e", a: .85 }
   };
   var NOMES_COR = { tpc0: "TPC menos de 30 dias", tpc1: "TPC de 30 a 45 dias", tpc2: "TPC mais de 45 dias", semTpc: "Talhão sem informação", colhido: "Talhão colhido",
-    contorno: "Contorno dos talhões", estrada: "Estradas cascalhadas", estradaBorda: "Borda das estradas" };
+    contorno: "Contorno dos talhões", estrada: "Estradas cascalhadas", estradaListra: "Segunda cor das estradas (listras)", estradaBorda: "Borda das estradas" };
   function cor(k) { var x = state.cores && state.cores[k]; return x && /^#[0-9a-f]{6}$/i.test(x.c) ? { c: x.c, a: x.a == null ? 1 : x.a } : CORES_PADRAO[k]; }
   function corClara(hex) { var n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150; }
   // colhido: só pela planilha de TPC (data_cto, flag_cto ou situação "colhido")
@@ -3436,12 +3445,28 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   function listaCores() {
     var box = document.getElementById("coresLista"); if (!box) return;
     box.innerHTML = Object.keys(CORES_PADRAO).map(function (k) { return '<button type="button" class="cor-btn" data-cor="' + k + '">' + amostraCor(k) + esc(NOMES_COR[k]) + "</button>"; }).join("");
-    var e = cor("estrada"), b = cor("estradaBorda"), sl = document.getElementById("swlEst");
-    if (sl) sl.style.cssText = "background:" + e.c + ";box-shadow:0 0 0 1.5px " + b.c + ";opacity:" + Math.max(.25, e.a);
+    var e = cor("estrada"), e2 = cor("estradaListra"), b = cor("estradaBorda"), sl = document.getElementById("swlEst"), E = state.estilo || {};
+    if (sl) sl.style.cssText = "background:" + (E.listrada ? "repeating-linear-gradient(90deg," + e.c + " 0 5px," + e2.c + " 5px 10px)" : e.c) + ";box-shadow:0 0 0 1.5px " + b.c + ";height:" + Math.max(3, Math.min(10, +E.w || 3.5)) + "px;opacity:" + Math.max(.25, e.a);
   }
+  // controles das estradas: espessura (fica igual em qualquer zoom), listras com duas cores
+  function painelEstiloEstradas() {
+    var E = state.estilo;
+    document.getElementById("estW").value = E.w; document.getElementById("estWv").textContent = String(E.w).replace(".", ",") + " px";
+    document.getElementById("estListra").checked = !!E.listrada;
+    document.getElementById("estListraBox").hidden = !E.listrada; document.getElementById("estCor2").hidden = !E.listrada;
+    document.getElementById("estListraT").value = E.listra; document.getElementById("estListraTv").textContent = E.listra + " px";
+    document.getElementById("estCor1").innerHTML = amostraCor("estrada") + (E.listrada ? "Cor 1" : "Cor");
+    document.getElementById("estCor2").innerHTML = amostraCor("estradaListra") + "Cor 2";
+    document.getElementById("estCorB").innerHTML = amostraCor("estradaBorda") + "Borda";
+  }
+  var tEstilo = null;
+  function mudouEstilo() { painelEstiloEstradas(); listaCores(); clearTimeout(tEstilo); tEstilo = setTimeout(function () { if (ESTRADAS.geo) desenharEstradas(); save(); }, 60); }
+  document.getElementById("estW").addEventListener("input", function (e) { state.estilo.w = +e.target.value; mudouEstilo(); });
+  document.getElementById("estListra").addEventListener("change", function (e) { state.estilo.listrada = e.target.checked; mudouEstilo(); });
+  document.getElementById("estListraT").addEventListener("input", function (e) { state.estilo.listra = +e.target.value; mudouEstilo(); });
   var tAplicarCores = null;
   function aplicarCores(final) {
-    pintarAreas(); legendaAreas(); listaCores();
+    pintarAreas(); legendaAreas(); listaCores(); painelEstiloEstradas();
     clearTimeout(tAplicarCores);
     tAplicarCores = setTimeout(function () { if (ESTRADAS.geo) desenharEstradas(); if (OPS) renderOps(); save(); }, final ? 0 : 180);
   }
@@ -3513,7 +3538,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") fecharSeletor(); });
     document.addEventListener("pointerdown", function (e) { var pk = document.getElementById("pk"); if (!pk.hidden && !pk.contains(e.target) && !e.target.closest("[data-cor]")) fecharSeletor(); });
     document.addEventListener("click", function (e) { var b = e.target.closest("[data-cor]"); if (!b) return; var k = b.getAttribute("data-cor"); if (PK.k === k) { fecharSeletor(); return; } abrirSeletor(k, b); });
-    document.getElementById("coresPadrao").addEventListener("click", function () { state.cores = {}; fecharSeletor(); aplicarCores(true); });
+    document.getElementById("coresPadrao").addEventListener("click", function () { state.cores = {}; state.estilo = { w: 3.5, listrada: false, listra: 12 }; fecharSeletor(); aplicarCores(true); });
   })();
   function pintarModoCor() {
     legendaAreas();
@@ -3739,12 +3764,18 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     if (estradasLayer) { if (ctlCamadas) ctlCamadas.removeLayer(estradasLayer); estradasLayer.remove(); estradasLayer = null; }
     if (!LM || !ESTRADAS.geo) return;
     var base = { renderer: rendEstradas, pane: "areasPane", smoothFactor: 1.5 };
-    var contorno = L.geoJSON(ESTRADAS.geo, Object.assign({ interactive: false, style: { color: cor("estradaBorda").c, weight: 7, opacity: cor("estradaBorda").a, lineCap: "round", lineJoin: "round" } }, base));
+    var E = state.estilo || {}, w = +E.w || 3.5, borda = cor("estradaBorda"), c1 = cor("estrada"), c2 = cor("estradaListra");
+    var contorno = L.geoJSON(ESTRADAS.geo, Object.assign({ interactive: false, style: { color: borda.c, weight: w + Math.max(2, w * .9), opacity: borda.a, lineCap: "round", lineJoin: "round" } }, base));
     var linha = L.geoJSON(ESTRADAS.geo, Object.assign({
-      style: { color: cor("estrada").c, weight: 3.5, opacity: cor("estrada").a, lineCap: "round", lineJoin: "round" },
+      style: { color: c1.c, weight: w, opacity: c1.a, lineCap: E.listrada ? "butt" : "round", lineJoin: "round" },
       onEachFeature: function (f, l) { l.bindTooltip(function () { return rotuloEstrada(f); }, { sticky: true, className: "area-tip" }); }
     }, base));
-    estradasLayer = L.layerGroup([contorno, linha]); estradasLayer._partes = [contorno, linha];
+    var partes = [contorno, linha];
+    if (E.listrada) {
+      var t = Math.max(2, +E.listra || 12);
+      partes.push(L.geoJSON(ESTRADAS.geo, Object.assign({ interactive: false, style: { color: c2.c, weight: w, opacity: c2.a, lineCap: "butt", lineJoin: "round", dashArray: t + " " + t } }, base)));
+    }
+    estradasLayer = L.layerGroup(partes); estradasLayer._partes = partes;
     if (state.verEstradas !== false) estradasLayer.addTo(LM);
     if (ctlCamadas) ctlCamadas.addOverlay(estradasLayer, "Estradas cascalhadas");
   }
@@ -4226,7 +4257,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     return !!(d && d.geo);
   });
   painelPasta();
-  pintarModoCor(); listaCores(); aplicarMapaGrande(); painelOps(); aplicarCfgMapa(); painelEstradas(); renderTransporte();
+  pintarModoCor(); listaCores(); painelEstiloEstradas(); aplicarMapaGrande(); painelOps(); aplicarCfgMapa(); painelEstradas(); renderTransporte();
   idbKv("transporte", "get").then(function (d) { if (d && d.linhas) usarTransporte(d, false); });
   idbKv("amostraFaz", "get").then(function (d) { if (d && d.cab) AMOSTRA_FAZ = d; });
   (state.cfgEst ? Promise.resolve(state.cfgEst).then(function (d) { idbKv("estradas", "put", d); return d; }) : idbKv("estradas", "get")).then(function (d) {

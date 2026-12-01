@@ -904,6 +904,11 @@ button { cursor: pointer; }
 .ar-ctl select { font-size: 12.5px; padding: 3px 6px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel); max-width: 160px; }
 .leaflet-tooltip.area-tip { background: var(--ink); color: var(--bg); border: 0; border-radius: 6px; font: 12px/1.4 var(--font-body); box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 .leaflet-tooltip.area-tip::before { display: none; }
+#map .leaflet-control-layers-toggle { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 3 2 8l10 5 10-5-10-5z' fill='%231d5a3a'/%3E%3Cpath d='m2 12 10 5 10-5M2 16l10 5 10-5' fill='none' stroke='%231d5a3a' stroke-width='2' stroke-linejoin='round'/%3E%3C/svg%3E"); background-size: 24px 24px; background-repeat: no-repeat; background-position: center; }
+.area-tip .tt-talh { font-size: 16px; line-height: 1.2; }
+.area-tip .tt-talh b { font-size: 20px; }
+.area-tip .tt-faz { opacity: .85; }
+.area-tip .tt-sep { border-top: 1px solid rgba(255,255,255,.25); margin: 6px 0; }
 #map .graticule { stroke: var(--line); stroke-width: 1; }
 #map .glabel { fill: var(--muted); font: 11.5px var(--font-data); }
 #map .farm { cursor: pointer; }
@@ -2037,13 +2042,13 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       (bases[state.mapaBase] || sat).addTo(LM); nomes.addTo(LM);
       LM.createPane("areasPane").style.zIndex = 405;
       LM.createPane("estradasPane").style.zIndex = 420;
-      rendAreas = L.canvas({ pane: "areasPane", padding: .4 }); rendEstradas = L.canvas({ pane: "estradasPane", padding: .4 });
+      rendAreas = L.canvas({ pane: "areasPane", padding: .4 }); rendEstradas = rendAreas; // um só desenho: a camada de cima não tapa o mouse da de baixo
       LM.on("baselayerchange", function (e) { state.mapaBase = e.layer === osm ? "mapa" : "satelite"; save(); });
-      ctlCamadas = L.control.layers({ "Satélite": sat, "Mapa": osm }, { "Nomes e estradas": nomes }, { position: "topright", collapsed: false }).addTo(LM);
+      ctlCamadas = L.control.layers({ "Satélite": sat, "Mapa": osm }, { "Nomes e estradas": nomes }, { position: "topright", collapsed: window.innerWidth < 700 }).addTo(LM); // no celular fica recolhido (ícone) para não tapar o mapa
       LM.on("overlayadd overlayremove", function (e) {
         var on = e.type === "overlayadd";
         if (e.layer === estradasLayer) { state.verEstradas = on; save(); }
-        if (e.layer === areasLayer) { state.verAreas = on; save(); }
+        if (e.layer === areasLayer) { state.verAreas = on; save(); if (on) estradasNaFrente(); }
       });
       L.control.scale({ imperial: false }).addTo(LM);
       [osm, sat].forEach(function (l) { l.on("tileerror", function () { if (++tileErrs === 8) setMsg("O mapa não conseguiu baixar as imagens. A rede pode estar bloqueando <b>server.arcgisonline.com</b>. Os pontos e as cores continuam certos.", "err"); }); });
@@ -2897,13 +2902,13 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   function rotuloArea(f) {
     var p = f.properties || {}, linhas = [], nomes = Object.keys(p);
     var principal = [/fazenda|^faz/i, /nome|name/i, /projeto/i].reduce(function (achou, re) { return achou || nomes.filter(function (c) { return re.test(c) && p[c]; })[0]; }, null);
-    var talhao = nomes.filter(function (c) { return /talh|quadra|bloco/i.test(c) && p[c]; })[0];
-    if (principal) linhas.push("<b>" + esc(p[principal]) + "</b>");
-    if (talhao && !f.__t) linhas.push("Talhão " + esc(p[talhao]));
-    var r = f.__k ? areaRows[f.__k] : null;
-    if (r) linhas.push(farmTip(r, state.view));
-    else linhas.push(f.__k ? "Fazenda não marcada na tela inicial" : "Área sem fazenda correspondente na lista");
-    return linhas.join("<br>") + rotuloOps(f);
+    var talhao = [/^cd.?talh/i, /^cod.*talh/i, /^talh/i, /talh/i, /quadra|bloco/i].reduce(function (achou, re) { return achou || nomes.filter(function (c) { return re.test(c) && p[c] !== "" && p[c] != null; })[0]; }, null);
+    var t = OPS && f.__t ? OPS.idx[f.__t] : null, num = t ? t.talhao : talhao ? p[talhao] : null;
+    var r = f.__k ? areaRows[f.__k] : null, faz = r ? r.t.nome.replace(/\s-\s*[^-]+$/, "") : principal ? p[principal] : t && t.nomeProj ? t.nomeProj : "";
+    var cab = '<div class="tt-talh">' + (num != null ? "Talhão <b>" + esc(num) + "</b>" : "Talhão sem número no shape") + "</div>" +
+      (faz || (t && t.proj) ? '<div class="tt-faz">' + esc(faz) + (t && t.proj ? (faz ? " (projeto " : "Projeto ") + esc(t.proj) + (faz ? ")" : "") : "") + "</div>" : "");
+    var chuva = r ? farmTip(r, state.view) : f.__k ? "Fazenda não marcada na tela inicial" : "Área sem fazenda correspondente na lista";
+    return cab + rotuloOps(f) + '<div class="tt-sep"></div>' + chuva;
   }
   // talhões das fazendas que estão na tela agora (marcadas na tela inicial e da frente escolhida no topo)
   function chaveFiltroAreas() { return (state.rows || []).map(function (r) { return key(r.t); }).sort().join(","); }
@@ -2945,7 +2950,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     });
     if (state.verAreas !== false) areasLayer.addTo(LM);
     if (ctlCamadas) ctlCamadas.addOverlay(areasLayer, "Talhões");
-    nAreasVis = areasLayer.getLayers().length; resumoMapa();
+    nAreasVis = areasLayer.getLayers().length; resumoMapa(); estradasNaFrente();
   }
   function pintarAreas() {
     if (!areasLayer) return;
@@ -3319,9 +3324,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   function rotuloOps(f) {
     if (!OPS || !f.__t) return "";
     var t = OPS.idx[f.__t]; if (!t) return "";
-    return "<hr style='border:0;border-top:1px solid rgba(255,255,255,.25);margin:5px 0'>Talhão <b>" + esc(t.talhao) + "</b> · projeto " + esc(t.proj) +
-      (t.ms == null ? "" : "<br>Madeira segura: <b>" + fNum(t.ms, 0) + "%</b>") +
-      "<br>Volume: <b>" + fNum(t.vol, 1) + "</b> (" + t.n + " registro" + (t.n > 1 ? "s" : "") + ")" +
+    return '<div class="tt-sep"></div>' + (t.ms == null ? "" : "Madeira segura: <b>" + fNum(t.ms, 0) + "%</b><br>") +
+      "Volume: <b>" + fNum(t.vol, 1) + "</b> (" + t.n + " registro" + (t.n > 1 ? "s" : "") + ")" +
       (areaColhida(f, t) ? "<br><b>Colhido</b>" + (t.dCto ? " (CTO em " + fData(t.dCto) + ")" : "") :
         "<br>TPC: <b>" + (tpcDe(t, "max") == null ? "–" : tpcDe(t, "max") + " dias") + "</b>" + (t.tpcCol == null && t.dMin != null && t.dMin !== t.dMax ? " (a mais recente: " + tpcDe(t, "min") + ")" : "") +
         (t.dMin != null ? "<br>Operação: " + fData(t.dMin) + (t.dMax !== t.dMin ? " a " + fData(t.dMax) : "") : ""));
@@ -3599,9 +3603,11 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     tr.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
     tr.classList.remove("flash"); void tr.offsetWidth; tr.classList.add("flash");
   }
+  var TOQUE = window.matchMedia && matchMedia("(pointer: coarse)").matches;
   function clicarArea(f) {
-    if (f.__t && OPS) { marcarLinhaTalhao(f.__t); return; }
-    var r = f.__k ? areaRows[f.__k] : null; if (r) openFarm(r.k, true);
+    if (TOQUE) return; // no celular/tablet o toque abre a caixinha com o número do talhão
+    if (f.__t && OPS) { if (document.getElementById("secTpc").open) marcarLinhaTalhao(f.__t); return; }
+    var r = f.__k ? areaRows[f.__k] : null; if (r && document.getElementById("secChuva").open) openFarm(r.k, true);
   }
 
   // ---------- carregar a planilha de operações ----------
@@ -3727,16 +3733,18 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var p = f.properties || {}, ks = Object.keys(p).filter(function (k) { return p[k] !== "" && p[k] != null; }).slice(0, 5);
     return "<b>Estrada cascalhada</b>" + (ks.length ? "<br>" + ks.map(function (k) { return esc(k) + ": " + esc(p[k]); }).join("<br>") : "");
   }
+  // estradas sempre por cima dos talhões (no mesmo desenho, a ordem é a de quem foi desenhado por último)
+  function estradasNaFrente() { if (estradasLayer && estradasLayer._partes && LM && LM.hasLayer(estradasLayer)) estradasLayer._partes.forEach(function (g) { g.bringToFront(); }); }
   function desenharEstradas() {
     if (estradasLayer) { if (ctlCamadas) ctlCamadas.removeLayer(estradasLayer); estradasLayer.remove(); estradasLayer = null; }
     if (!LM || !ESTRADAS.geo) return;
-    var base = { renderer: rendEstradas, pane: "estradasPane", smoothFactor: 1.5 };
+    var base = { renderer: rendEstradas, pane: "areasPane", smoothFactor: 1.5 };
     var contorno = L.geoJSON(ESTRADAS.geo, Object.assign({ interactive: false, style: { color: cor("estradaBorda").c, weight: 7, opacity: cor("estradaBorda").a, lineCap: "round", lineJoin: "round" } }, base));
     var linha = L.geoJSON(ESTRADAS.geo, Object.assign({
       style: { color: cor("estrada").c, weight: 3.5, opacity: cor("estrada").a, lineCap: "round", lineJoin: "round" },
       onEachFeature: function (f, l) { l.bindTooltip(function () { return rotuloEstrada(f); }, { sticky: true, className: "area-tip" }); }
     }, base));
-    estradasLayer = L.layerGroup([contorno, linha]);
+    estradasLayer = L.layerGroup([contorno, linha]); estradasLayer._partes = [contorno, linha];
     if (state.verEstradas !== false) estradasLayer.addTo(LM);
     if (ctlCamadas) ctlCamadas.addOverlay(estradasLayer, "Estradas cascalhadas");
   }

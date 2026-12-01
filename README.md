@@ -76,6 +76,10 @@ O painel lê a planilha com as colunas `ID-Talhão`, `id_projeto`, `cd_talhao`, 
 
 Para saber se cada informação está saindo da coluna certa: **Conferir colunas** (embaixo do mapa, em Configurações do mapa › Operações; no topo do Ritmo de transporte; no rodapé; e na tela inicial, depois de carregar a lista de fazendas). A janela mostra, para cada informação que o painel usa, a coluna da planilha de onde ela sai e os valores das 3 primeiras linhas; **Ver a planilha** mostra as 20 primeiras linhas com as colunas usadas destacadas. Se alguma estiver errada, escolha a coluna certa (ou "Não usar") e clique em **Aplicar e ler de novo**. A escolha fica guardada pelo nome da coluna e vale nas próximas leituras (inclusive pela pasta conectada). **Deixar tudo automático** volta à escolha do painel. Se a página foi fechada depois de carregar a planilha, o painel pede para escolher o arquivo de novo.
 
+## Número do talhão no mapa
+
+Passando o mouse (ou tocando com o dedo, no celular) sobre um talhão aparece uma caixinha com o **número do talhão** em destaque, a fazenda e o projeto, os dados da planilha de TPC (madeira segura, volume, TPC ou colhido) e a chuva da fazenda. No celular, o toque só mostra a caixinha (não rola a página), e o quadro de camadas fica recolhido num ícone no canto do mapa.
+
 ## Cores do mapa
 
 Cada cor do mapa pode ser trocada: clique no quadradinho da legenda embaixo do mapa, ou em **Configurações do mapa › Cores**. Abre um seletor com quadro de cor, faixa de cores, RGB, conta-gotas (pega uma cor da tela, no Edge e no Chrome), cores já usadas no mapa e **opacidade própria de cada cor**. Dá para mudar as três faixas de TPC, talhão sem TPC, colhido, contorno dos talhões, estradas e borda das estradas. A opacidade de cada cor é multiplicada pela barra "Opacidade dos talhões". **Voltar às cores padrão** desfaz tudo. As cores ficam guardadas no navegador de cada pessoa.

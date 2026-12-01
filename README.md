@@ -66,7 +66,8 @@ O componente do mapa (Leaflet 1.9.4, licença BSD-2) vem embutido no arquivo; da
 
 O painel lê a planilha com as colunas `ID-Talhão`, `id_projeto`, `cd_talhao`, `nom_projeto`, `data_cto`, `flag_cto`, `Volume_Total` e `TPC_Ponderado`:
 
-- **Colhido**: o talhão que tem `data_cto` preenchida (até hoje, inclusive) ou `flag_cto` marcada (S) já foi colhido. No lugar do TPC aparece **Colhido** (na tabela e no mapa, em cinza-escuro).
+- **Colhido**: o talhão que tem `data_cto` preenchida (até hoje, inclusive) ou `flag_cto` marcada (S) já foi colhido. No lugar do TPC aparece **Colhido** (na tabela e no mapa, em cinza-escuro). Só a planilha decide isso: o que estiver escrito no shape não marca talhão como colhido.
+- **Sem informação**: talhão do shape que não está na planilha (ou está sem TPC) fica branco, "sem informação na planilha".
 - **TPC**: vem da coluna `TPC_Ponderado`. Se a planilha não tiver coluna de TPC, é contado pelos dias desde a data da operação.
 - O nome da fazenda vem da lista de fazendas; se o projeto não estiver na lista, vem de `nom_projeto`.
 - **Madeira segura**: vem da coluna `% Chuva Ajustado` (ou de uma coluna com "madeira segura" no nome). A coluna só aparece na tabela se a planilha tiver essa informação.

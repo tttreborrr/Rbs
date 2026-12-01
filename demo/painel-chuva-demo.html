@@ -3294,15 +3294,16 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     semTpc: { c: "#ffffff", a: 1 }, colhido: { c: "#3d4340", a: 1 }, contorno: { c: "#ffffff", a: .95 },
     estrada: { c: "#f1dca4", a: 1 }, estradaBorda: { c: "#2b1d0e", a: .85 }
   };
-  var NOMES_COR = { tpc0: "TPC menos de 30 dias", tpc1: "TPC de 30 a 45 dias", tpc2: "TPC mais de 45 dias", semTpc: "Talhão sem TPC", colhido: "Talhão colhido",
+  var NOMES_COR = { tpc0: "TPC menos de 30 dias", tpc1: "TPC de 30 a 45 dias", tpc2: "TPC mais de 45 dias", semTpc: "Talhão sem informação", colhido: "Talhão colhido",
     contorno: "Contorno dos talhões", estrada: "Estradas cascalhadas", estradaBorda: "Borda das estradas" };
   function cor(k) { var x = state.cores && state.cores[k]; return x && /^#[0-9a-f]{6}$/i.test(x.c) ? { c: x.c, a: x.a == null ? 1 : x.a } : CORES_PADRAO[k]; }
   function corClara(hex) { var n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150; }
-  // colhido: a planilha de operações tem status "colhido/concluído" para o talhão, ou o próprio shape diz isso
+  // colhido: só pela planilha de TPC (data_cto, flag_cto ou situação "colhido")
   function areaColhida(f, t) {
     if (t && t.colhido) return true;
-    if (f.__col == null) { var p = f.properties || {}; f.__col = Object.keys(p).some(function (c) { return RE_COLHIDO.test(normTxt(p[c])); }); }
-    return f.__col;
+    // só a planilha de TPC diz se foi colhido (data_cto / flag_cto). O shape não decide: um campo como
+    // "plantio concluído" fazia talhão de floresta em pé aparecer como colhido.
+    return false;
   }
   function estiloArea(f) {
     var cS = cor("semTpc"), cC = cor("contorno");
@@ -3331,7 +3332,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     leg.hidden = true; box.hidden = false;
     var e = ESCALA[modo];
     var item = function (k, txt) { return '<button type="button" class="leg-cor" data-cor="' + k + '" title="Trocar a cor: ' + attr(NOMES_COR[k]) + '">' + amostraCor(k) + txt + "</button>"; };
-    box.innerHTML = "<b>" + e.titulo + "</b>" + e.rotulos.map(function (r, i) { return item("tpc" + i, r); }).join("") + item("semTpc", "sem TPC") + item("colhido", "colhido") +
+    box.innerHTML = "<b>" + e.titulo + "</b>" + e.rotulos.map(function (r, i) { return item("tpc" + i, r); }).join("") + item("semTpc", "sem informação na planilha") + item("colhido", "colhido") +
       '<span class="leg-dica">Clique numa cor para trocar</span>';
   }
   // ---------- conferir colunas: de qual coluna sai cada informação, com as primeiras linhas ----------

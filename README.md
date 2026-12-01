@@ -80,6 +80,12 @@ Para saber se cada informação está saindo da coluna certa: **Conferir colunas
 
 Passando o mouse (ou tocando com o dedo, no celular) sobre um talhão aparece uma caixinha com o **número do talhão** em destaque, a fazenda e o projeto, os dados da planilha de TPC (madeira segura, volume, TPC ou colhido) e a chuva da fazenda. No celular, o toque só mostra a caixinha (não rola a página), e o quadro de camadas fica recolhido num ícone no canto do mapa.
 
+## Ligação do shape com a planilha de TPC
+
+Cada polígono do shape é ligado à planilha só pelo **campo de projeto + campo do número do talhão** do shape (ou por um campo com o ID completo, como 6194-007-01). Esses campos são escolhidos uma vez para o shape todo, pelo nome (ID_PROJETO, CD_TALHAO…). Se o talhão do shape não existir na planilha, ele fica **sem informação**: nunca pega o dado de outro talhão. O número que aparece ao passar o mouse é sempre o do próprio polígono.
+
+Para conferir: **Configurações do mapa › Talhões › Conferir campos do shape** (ou a aba "Shape dos talhões" em Conferir colunas). Mostra os campos usados com os primeiros talhões, quantos talhões ligam à planilha e avisa se algum talhão da planilha ficou ligado a mais de um polígono (sinal de campo errado). Dá para trocar o campo e clicar em **Aplicar**.
+
 ## Cores do mapa
 
 Cada cor do mapa pode ser trocada: clique no quadradinho da legenda embaixo do mapa, ou em **Configurações do mapa › Cores**. Abre um seletor com quadro de cor, faixa de cores, RGB, conta-gotas (pega uma cor da tela, no Edge e no Chrome), cores já usadas no mapa e **opacidade própria de cada cor**. Dá para mudar as três faixas de TPC, talhão sem TPC, colhido, contorno dos talhões, estradas e borda das estradas. A opacidade de cada cor é multiplicada pela barra "Opacidade dos talhões". **Voltar às cores padrão** desfaz tudo. As cores ficam guardadas no navegador de cada pessoa.

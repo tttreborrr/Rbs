@@ -847,6 +847,7 @@ button { cursor: pointer; }
 .cc-previa th { background: var(--bg); font-weight: 600; }
 .cc-previa th small { display: block; font-weight: 600; color: var(--brand); }
 .cc-previa .usada { background: color-mix(in srgb, var(--lime) 18%, transparent); }
+.cc-res { margin: 0; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
 .cc-pe { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cc-aviso { flex: 1; font-size: 12.5px; color: var(--ink-2); min-width: 160px; }
 .st-link { all: unset; cursor: pointer; text-decoration: underline; font-weight: 600; margin-left: 4px; }
@@ -1372,6 +1373,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         <label class="chk" for="arSo"><input type="checkbox" id="arSo"> Mostrar só os talhões das fazendas da frente escolhida no topo</label>
         <label class="ar-ctl" id="arCampoBox" for="arCampo" hidden>Ligar pela coluna <select id="arCampo"></select></label>
         <button class="btn" id="arZoom" type="button" hidden>Ver áreas</button>
+        <button class="btn" type="button" data-cc="shape" id="arConf" hidden>Conferir campos do shape</button>
         <button class="btn" id="arOff" type="button" hidden>Remover talhões</button>
         </span>
         <span class="pasta-row">
@@ -1413,7 +1415,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
           <label class="btn" for="opsFile">Carregar planilha de operações</label>
           <input type="file" id="opsFile" accept=".xlsx,.csv,.txt" hidden>
           <span class="ar-info" id="opsInfo">Nenhuma planilha de operações</span>
-          <span class="ar-ctl" id="opsCampos" hidden>Ligar talhões: projeto <select id="opsProj"></select> talhão <select id="opsTalh"></select></span>
+          <span class="ar-ctl" id="opsCampos" hidden></span>
           <button class="btn" type="button" data-cc="operacoes" id="opsConf" hidden>Conferir colunas</button>
           <button class="btn" id="opsOff" type="button" hidden>Remover planilha</button>
         </span>
@@ -1482,7 +1484,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     <div class="cc-top"><h2 id="ccTit">Conferir colunas</h2><button type="button" class="pk-x" id="ccX" aria-label="Fechar">×</button></div>
     <div class="seg" id="ccTipos" role="group" aria-label="Planilha"></div>
     <p class="cc-arq" id="ccArq"></p>
-    <div class="scrollx"><table class="cc-tab"><thead><tr><th>No painel</th><th>Coluna da planilha</th><th>Primeiras linhas</th></tr></thead><tbody id="ccCorpo"></tbody></table></div>
+    <div class="scrollx"><table class="cc-tab"><thead><tr><th>No painel</th><th id="ccThCol">Coluna da planilha</th><th id="ccThVal">Primeiras linhas</th></tr></thead><tbody id="ccCorpo"></tbody></table></div>
+    <p class="cc-res" id="ccRes" hidden></p>
     <details class="cc-ver" id="ccVer"><summary>Ver a planilha (20 primeiras linhas)</summary><div class="scrollx"><table class="cc-previa" id="ccPrevia"></table></div></details>
     <div class="cc-pe">
       <button type="button" class="btn" id="ccAuto">Deixar tudo automático</button>
@@ -2896,7 +2899,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var idx = indiceFazendas(), n = 0;
     AREAS.geo.features.forEach(function (f) {
       var k = null, p = f.properties || {};
-      if (AREAS.campo) { var v = normTxt(p[AREAS.campo]); k = idx[v] || (/^\d+$/.test(v) ? idx[String(+v)] : null) || null; }
+      var campoFaz = AREAS.campo || (CAMPOS_SHAPE || camposShape()).cols.projeto;
+      if (campoFaz) { var v = normTxt(p[campoFaz]); k = idx[v] || (/^\d+$/.test(v) ? idx[String(+v)] : null) || null; }
       else for (var c in p) { var v2 = normTxt(p[c]); if (v2 && (idx[v2] || (/^\d+$/.test(v2) && idx[String(+v2)]))) { k = idx[v2] || idx[String(+v2)]; break; } }
       f.__k = k; if (k) n++;
     });
@@ -2912,7 +2916,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var p = f.properties || {}, linhas = [], nomes = Object.keys(p);
     var principal = [/fazenda|^faz/i, /nome|name/i, /projeto/i].reduce(function (achou, re) { return achou || nomes.filter(function (c) { return re.test(c) && p[c]; })[0]; }, null);
     var talhao = [/^cd.?talh/i, /^cod.*talh/i, /^talh/i, /talh/i, /quadra|bloco/i].reduce(function (achou, re) { return achou || nomes.filter(function (c) { return re.test(c) && p[c] !== "" && p[c] != null; })[0]; }, null);
-    var t = OPS && f.__t ? OPS.idx[f.__t] : null, num = t ? t.talhao : talhao ? p[talhao] : null;
+    var cTal = (CAMPOS_SHAPE || camposShape()).cols.talhao || talhao;
+    var t = OPS && f.__t ? OPS.idx[f.__t] : null, num = cTal && p[cTal] != null && p[cTal] !== "" ? p[cTal] : t ? t.talhao : null;
     var r = f.__k ? areaRows[f.__k] : null, faz = r ? r.t.nome.replace(/\s-\s*[^-]+$/, "") : principal ? p[principal] : t && t.nomeProj ? t.nomeProj : "";
     var cab = '<div class="tt-talh">' + (num != null ? "Talhão <b>" + esc(num) + "</b>" : "Talhão sem número no shape") + "</div>" +
       (faz || (t && t.proj) ? '<div class="tt-faz">' + esc(faz) + (t && t.proj ? (faz ? " (projeto " : "Projeto ") + esc(t.proj) + (faz ? ")" : "") : "") + "</div>" : "");
@@ -2968,7 +2973,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   }
   function painelAreas() {
     var tem = !!AREAS.geo, info = document.getElementById("arInfo");
-    ["arOpBox", "arCampoBox", "arOff", "arZoom"].forEach(function (id) { document.getElementById(id).hidden = !tem; });
+    ["arOpBox", "arCampoBox", "arOff", "arZoom", "arConf"].forEach(function (id) { document.getElementById(id).hidden = !tem; });
     if (!tem) { info.textContent = window.L ? "Nenhuma área carregada" : "As áreas aparecem quando o mapa com zoom carrega"; return; }
     var lig = AREAS.geo.features.filter(function (f) { return f.__k; }).length;
     info.innerHTML = "<b>" + esc(AREAS.nome) + "</b>: " + AREAS.geo.features.length + " área" + (AREAS.geo.features.length > 1 ? "s" : "") + ", " + lig + " ligada" + (lig === 1 ? "" : "s") + " a fazendas da lista";
@@ -3267,35 +3272,67 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     return t.tpcCol;
   }
 
-  function ligarTalhoes() {
-    if (!AREAS.geo) return 0;
-    if (!OPS) { AREAS.geo.features.forEach(function (f) { f.__t = null; }); return 0; }
-    var porSeg = {}, porDig = {}, porId = {}, projs = {};
+  // quais campos do shape dizem o projeto e o número do talhão. Escolhidos uma vez para o shape todo
+  // (pelo nome do campo, ou pela conferência); nunca "tentando" qualquer campo, que ligava talhão errado
+  var CAMPOS_SHAPE = null;
+  function nomesCamposShape() { var o = {}; (AREAS.geo ? AREAS.geo.features.slice(0, 500) : []).forEach(function (f) { Object.keys(f.properties || {}).forEach(function (k) { o[k] = 1; }); }); return Object.keys(o); }
+  function camposShape() {
+    var ks = nomesCamposShape(), esc = (state.colunas && state.colunas.shape) || {};
+    var porNome = function (res, fora) { for (var r = 0; r < res.length; r++) for (var i = 0; i < ks.length; i++) { var n = normTxt(ks[i]); if (res[r].test(n) && !(fora && fora.test(n))) return ks[i]; } return ""; };
+    var auto = {
+      projeto: porNome([/^id.?proj/, /^cd.?proj/, /^cod.*proj/, /^proj/, /^id.?faz/, /^cd.?faz/, /^cod.*faz/]),
+      talhao: porNome([/^cd.?talh/, /^cod.*talh/, /^n.?talh/, /^num.*talh/, /^talh/, /talh/], /^id/),
+      id: porNome([/^id.?talh/, /^chave/])
+    };
+    // sem campo de projeto pelo nome: o que mais coincide com os projetos da planilha/lista
+    if (!auto.projeto) {
+      var projs = {}; (OPS ? OPS.talhoes : []).forEach(function (t) { projs[normProj(t.proj)] = 1; }); parseTalhoes(state.text).forEach(function (t) { if (t.id) projs[normProj(t.id)] = 1; });
+      var melhor = 0; ks.forEach(function (k) { if (k === auto.talhao) return; var c = 0; AREAS.geo.features.slice(0, 500).forEach(function (f) { var v = (f.properties || {})[k]; if (v != null && v !== "" && projs[normProj(v)]) c++; }); if (c > melhor) { melhor = c; auto.projeto = k; } });
+    }
+    var cols = {};
+    Object.keys(auto).forEach(function (k) {
+      var v = esc[k];
+      if (v === "") cols[k] = "";
+      else if (v != null) { var achado = ks.filter(function (x) { return normTxt(x) === v; })[0]; cols[k] = achado != null ? achado : auto[k]; }
+      else cols[k] = auto[k];
+    });
+    // escolha antiga das configurações do mapa ("Ligar talhões: projeto / talhão")
+    if (OPS && OPS.campoProj && esc.projeto == null && ks.indexOf(OPS.campoProj) >= 0) cols.projeto = OPS.campoProj;
+    if (OPS && OPS.campoTalh && esc.talhao == null && ks.indexOf(OPS.campoTalh) >= 0) cols.talhao = OPS.campoTalh;
+    return { cols: cols, auto: auto, nomes: ks };
+  }
+  function indicesOps() {
+    var porSeg = {}, porDig = {}, porId = {};
     OPS.talhoes.forEach(function (t) {
-      var p = normProj(t.proj); projs[p] = 1;
+      var p = normProj(t.proj);
       porSeg[p + "|" + normTalh(t.talhao)] = t.chave; porDig[p + "|" + soDigitos(t.talhao)] = t.chave;
       t.ids.forEach(function (id) { porId[normTxt(id)] = t.chave; });
-      porId[normTxt(t.proj + t.talhao)] = porId[normTxt(t.proj + t.talhao)] || t.chave;
     });
-    var n = 0;
-    AREAS.geo.features.forEach(function (f) {
-      var p = f.properties || {}, nomes = Object.keys(p), achou = null, i;
-      if (OPS.campoProj && OPS.campoTalh) {
-        var pp = normProj(p[OPS.campoProj]);
-        achou = porSeg[pp + "|" + normTalh(p[OPS.campoTalh])] || porDig[pp + "|" + soDigitos(p[OPS.campoTalh])] || null;
-      } else {
-        for (i = 0; i < nomes.length && !achou; i++) achou = porId[normTxt(p[nomes[i]])] || null;
-        if (!achou) {
-          var proj = null;
-          for (i = 0; i < nomes.length && !proj; i++) { var v = normProj(p[nomes[i]]); if (v && projs[v]) proj = v; }
-          for (i = 0; proj && i < nomes.length && !achou; i++) {
-            var bruto = p[nomes[i]]; if (bruto == null || bruto === "" || normProj(bruto) === proj) continue;
-            achou = porSeg[proj + "|" + normTalh(bruto)] || (soDigitos(bruto) ? porDig[proj + "|" + soDigitos(bruto)] : null) || null;
-          }
-        }
-      }
-      f.__t = achou; if (achou) n++;
-    });
+    return { porSeg: porSeg, porDig: porDig, porId: porId };
+  }
+  // liga um polígono do shape a um talhão da planilha usando só os campos escolhidos
+  function chaveDoTalhao(f, C, I) {
+    var p = f.properties || {}, achou = null;
+    if (C.id && p[C.id] != null && p[C.id] !== "") achou = I.porId[normTxt(p[C.id])] || null;
+    if (!achou && C.projeto && C.talhao) {
+      var pp = normProj(p[C.projeto]), tv = p[C.talhao];
+      if (pp && tv != null && tv !== "") achou = I.porSeg[pp + "|" + normTalh(tv)] || (soDigitos(tv) ? I.porDig[pp + "|" + soDigitos(tv)] : null) || null;
+    }
+    return achou;
+  }
+  function simularLigacao(C) {
+    if (!AREAS.geo || !OPS) return null;
+    var I = indicesOps(), n = 0, uso = {};
+    AREAS.geo.features.forEach(function (f) { var k = chaveDoTalhao(f, C, I); if (k) { n++; uso[k] = (uso[k] || 0) + 1; } });
+    var rep = Object.keys(uso).filter(function (k) { return uso[k] > 1; });
+    return { n: n, total: AREAS.geo.features.length, repetidos: rep.length, exRep: rep.slice(0, 3).map(function (k) { return OPS.idx[k] ? OPS.idx[k].proj + " " + OPS.idx[k].talhao : k; }) };
+  }
+  function ligarTalhoes() {
+    if (!AREAS.geo) return 0;
+    CAMPOS_SHAPE = camposShape();
+    if (!OPS) { AREAS.geo.features.forEach(function (f) { f.__t = null; }); return 0; }
+    var I = indicesOps(), C = CAMPOS_SHAPE.cols, n = 0;
+    AREAS.geo.features.forEach(function (f) { f.__t = chaveDoTalhao(f, C, I); if (f.__t) n++; });
     OPS.ligados = n;
     return n;
   }
@@ -3350,9 +3387,16 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   }
   // ---------- conferir colunas: de qual coluna sai cada informação, com as primeiras linhas ----------
   var CC = { tipo: null };
-  function amostraDe(tipo) { return tipo === "fazendas" ? AMOSTRA_FAZ : tipo === "operacoes" ? (OPS && OPS.amostra) : tipo === "transporte" ? (TRANSP && TRANSP.amostra) : null; }
+  function amostraShape() {
+    if (!AREAS.geo) return null;
+    var C = camposShape(), cab = C.nomes, idxDe = function (k) { return k ? cab.indexOf(k) : -1; }, cols = {}, auto = {};
+    Object.keys(C.cols).forEach(function (k) { cols[k] = idxDe(C.cols[k]); auto[k] = idxDe(C.auto[k]); });
+    var lin = AREAS.geo.features.slice(0, 20).map(function (f) { var p = f.properties || {}; return cab.map(function (k) { return p[k] == null ? "" : String(p[k]); }); });
+    return { cab: cab, linhas: lin, cols: cols, auto: auto, arquivo: AREAS.nome, nTalhoes: AREAS.geo.features.length };
+  }
+  function amostraDe(tipo) { return tipo === "fazendas" ? AMOSTRA_FAZ : tipo === "operacoes" ? (OPS && OPS.amostra) : tipo === "shape" ? amostraShape() : tipo === "transporte" ? (TRANSP && TRANSP.amostra) : null; }
   function abrirConferencia(tipo) {
-    var tipos = ["fazendas", "operacoes", "transporte"].filter(function (t) { return amostraDe(t); });
+    var tipos = ["fazendas", "operacoes", "shape", "transporte"].filter(function (t) { return amostraDe(t); });
     if (!tipos.length) { setMsg("Carregue uma planilha primeiro. Depois dá para conferir as colunas dela aqui.", "", 6000); return; }
     CC.tipo = tipos.indexOf(tipo) >= 0 ? tipo : tipos[0];
     document.getElementById("ccTipos").innerHTML = tipos.map(function (t) { return '<button type="button" data-t="' + t + '">' + NOMES_PLAN[t] + "</button>"; }).join("");
@@ -3378,7 +3422,9 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   function desenharConferencia() {
     var t = CC.tipo, a = amostraDe(t), esc2 = (state.colunas && state.colunas[t]) || {};
     document.querySelectorAll("#ccTipos button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-t") === t); });
-    document.getElementById("ccArq").innerHTML = "Arquivo <b>" + esc(a.arquivo || "") + "</b>" + (a.aba ? " (aba " + esc(a.aba) + ")" : "") + (a.nLinhas ? ", " + a.nLinhas.toLocaleString("pt-BR") + " linhas" : "") +
+    document.getElementById("ccArq").innerHTML = t === "shape"
+      ? "Shape <b>" + esc(a.arquivo || "") + "</b>, " + a.nTalhoes.toLocaleString("pt-BR") + " talhões. Cada talhão do mapa é ligado à planilha de TPC pelo <b>projeto + número do talhão</b> (ou pelo ID completo). Se não achar o mesmo talhão na planilha, fica <b>sem informação</b>: nunca pega o dado de outro talhão."
+      : "Arquivo <b>" + esc(a.arquivo || "") + "</b>" + (a.aba ? " (aba " + esc(a.aba) + ")" : "") + (a.nLinhas ? ", " + a.nLinhas.toLocaleString("pt-BR") + " linhas" : "") +
       ". Confira se cada informação está vindo da coluna certa. Se não estiver, escolha a coluna e clique em <b>Aplicar e ler de novo</b>.";
     var cabN = a.cab.map(normTxt);
     document.getElementById("ccCorpo").innerHTML = CAMPOS[t].map(function (c) {
@@ -3392,7 +3438,12 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         '<td><div class="cc-vals">' + (c[2] && usada < 0 ? '<span class="cc-falta">Falta escolher a coluna</span>' : valoresCol(a, usada)) + "</div></td></tr>";
     }).join("");
     previaConferencia();
-    document.getElementById("ccAviso").textContent = ARQ[t] ? "" : "Para aplicar, o painel vai pedir para escolher a planilha de novo.";
+    document.getElementById("ccAviso").textContent = t === "shape" || ARQ[t] ? "" : "Para aplicar, o painel vai pedir para escolher a planilha de novo.";
+    resultadoShape();
+    document.getElementById("ccAplica").textContent = t === "shape" ? "Aplicar" : "Aplicar e ler de novo";
+    document.getElementById("ccThCol").textContent = t === "shape" ? "Campo do shape" : "Coluna da planilha";
+    document.getElementById("ccThVal").textContent = t === "shape" ? "Primeiros talhões" : "Primeiras linhas";
+    document.querySelector("#ccVer summary").textContent = t === "shape" ? "Ver os campos do shape (20 primeiros talhões)" : "Ver a planilha (20 primeiras linhas)";
   }
   function colunasEscolhidas() {
     var a = amostraDe(CC.tipo), out = {};
@@ -3412,8 +3463,19 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     document.getElementById("ccPrevia").innerHTML = "<thead><tr>" + a.cab.map(function (h, i) { return "<th" + (usadas[i] ? ' class="usada"' : "") + ">" + esc(h) + (usadas[i] ? "<small>" + esc(usadas[i].join(", ")) + "</small>" : "") + "</th>"; }).join("") + "</tr></thead><tbody>" +
       a.linhas.map(function (l) { return "<tr>" + a.cab.map(function (h, i) { return "<td" + (usadas[i] ? ' class="usada"' : "") + ">" + esc(fmtAmostra(l[i], h)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody>";
   }
+  // na aba do shape: quantos talhões ligam à planilha com os campos escolhidos, e se algum talhão da planilha ficou em mais de um polígono
+  function resultadoShape() {
+    var el = document.getElementById("ccRes"); el.hidden = CC.tipo !== "shape"; if (el.hidden) return;
+    if (!OPS) { el.innerHTML = "Carregue a planilha de TPC para ver quantos talhões do shape ligam a ela."; return; }
+    var a = amostraDe("shape"), C = {};
+    document.querySelectorAll("#ccCorpo tr").forEach(function (tr) { var v = tr.querySelector("select").value, k = tr.getAttribute("data-k"); C[k] = v === "none" ? "" : v === "auto" ? (a.auto[k] >= 0 ? a.cab[a.auto[k]] : "") : a.cab[+v]; });
+    var r = simularLigacao(C);
+    el.innerHTML = "Com estas colunas: <b>" + r.n.toLocaleString("pt-BR") + "</b> de " + r.total.toLocaleString("pt-BR") + " talhões do shape ligados à planilha" + (r.total - r.n === 0 ? "." : r.total - r.n === 1 ? "; 1 fica sem informação." : "; os outros " + (r.total - r.n).toLocaleString("pt-BR") + " ficam sem informação.") +
+      (r.repetidos ? '<br><span class="cc-falta">Atenção: ' + r.repetidos + " talhão(ões) da planilha ligado(s) a mais de um polígono (ex.: " + esc(r.exRep.join(", ")) + "). Confira se o número do talhão está na coluna certa.</span>" : "");
+  }
   function fecharConferencia() { document.getElementById("cc").hidden = true; }
   function relerTipo(tipo) {
+    if (tipo === "shape") { ligarTalhoes(); ligarAreas(); painelAreas(); painelOps(); desenharAreas(); renderOps(); setMsg("Talhões do shape ligados de novo: " + (OPS ? (OPS.ligados || 0) + " com informação da planilha." : "carregue a planilha de TPC."), "", 6000); return; }
     var f = ARQ[tipo], inp = { fazendas: "xlsFile", operacoes: "opsFile", transporte: "trFile" }[tipo];
     if (!f) { setMsg("Escolha a planilha de novo para ler com as colunas que você marcou.", "", 8000); document.getElementById(inp).click(); return; }
     if (tipo === "fazendas") { importarArquivo(f); return; }
@@ -3426,7 +3488,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var i = v === "none" ? -1 : v === "auto" ? auto : +v, obrig = CAMPOS[CC.tipo].some(function (c) { return c[0] === k && c[2]; });
     e.target.classList.toggle("mudou", v !== "auto");
     tr.querySelector(".cc-vals").innerHTML = obrig && i < 0 ? '<span class="cc-falta">Falta escolher a coluna</span>' : valoresCol(a, i);
-    previaConferencia();
+    previaConferencia(); resultadoShape();
   });
   document.getElementById("ccAuto").addEventListener("click", function () { document.querySelectorAll("#ccCorpo select").forEach(function (s) { s.value = "auto"; s.dispatchEvent(new Event("change", { bubbles: true })); }); });
   document.getElementById("ccAplica").addEventListener("click", function () {
@@ -3651,20 +3713,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     if (!OPS) { info.textContent = "Nenhuma planilha de operações"; return; }
     resumoMapa();
     info.innerHTML = "<b>" + esc(OPS.nome) + "</b>: " + (OPS.nLinhas ? OPS.nLinhas.toLocaleString("pt-BR") + " linhas → " : "") + OPS.talhoes.length.toLocaleString("pt-BR") + " talhões" + (AREAS.geo ? ", " + (OPS.ligados || 0) + " áreas ligadas" : "");
-    if (AREAS.geo) {
-      var campos = {}; AREAS.geo.features.slice(0, 200).forEach(function (f) { Object.keys(f.properties || {}).forEach(function (c) { campos[c] = 1; }); });
-      var ops = function (sel) { return '<option value="">Automático</option>' + Object.keys(campos).map(function (c) { return '<option value="' + attr(c) + '"' + (c === sel ? " selected" : "") + ">" + esc(c) + "</option>"; }).join(""); };
-      document.getElementById("opsProj").innerHTML = ops(OPS.campoProj);
-      document.getElementById("opsTalh").innerHTML = ops(OPS.campoTalh);
-    }
   }
-  function trocarCampos() {
-    OPS.campoProj = document.getElementById("opsProj").value; OPS.campoTalh = document.getElementById("opsTalh").value;
-    ligarTalhoes(); painelOps(); pintarAreas(); renderOps();
-    idbKv("operacoes", "put", opsParaGuardar());
-  }
-  document.getElementById("opsProj").addEventListener("change", trocarCampos);
-  document.getElementById("opsTalh").addEventListener("change", trocarCampos);
   document.getElementById("opsOff").onclick = function () {
     OPS = null; if (AREAS.geo) ligarTalhoes(); idbKv("operacoes", "del"); pintarModoCor(); pintarAreas(); painelOps(); renderOps();
   };
@@ -3833,9 +3882,10 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     fazendas: [["nome", "Nome da fazenda", 1], ["coord", "Coordenadas (numa coluna só)"], ["lat", "Latitude"], ["lon", "Longitude"], ["id", "Código da fazenda (id)"], ["frente", "Frente"]],
     operacoes: [["projeto", "Código do projeto (fazenda)", 1], ["talhao", "Talhão", 1], ["id", "ID completo do talhão"], ["nomeProj", "Nome do projeto"], ["volume", "Volume"], ["madeira", "Madeira segura (%)"],
       ["tpc", "TPC"], ["dataCto", "Data do CTO (colhido)"], ["flagCto", "Flag do CTO (colhido)"], ["data", "Data da operação"], ["status", "Situação (colhido)"]],
+    shape: [["projeto", "Código do projeto (fazenda)", 1], ["talhao", "Número do talhão", 1], ["id", "ID completo do talhão (se tiver)"]],
     transporte: [["previsto", "Previsto", 1], ["real", "Real", 1], ["data", "Data"], ["frente", "Frente"], ["fazenda", "Fazenda / projeto"], ["talhao", "Talhão"], ["operacao", "Operação"]]
   };
-  var NOMES_PLAN = { fazendas: "Lista de fazendas", operacoes: "Planilha de TPC", transporte: "Planilha de transporte" };
+  var NOMES_PLAN = { fazendas: "Lista de fazendas", operacoes: "Planilha de TPC", shape: "Shape dos talhões", transporte: "Planilha de transporte" };
   // aplica as colunas escolhidas na conferência (guardadas pelo nome do cabeçalho); o resto fica automático
   function mapear(tipo, cab, auto) {
     var esc = (state.colunas && state.colunas[tipo]) || {}, cols = {};

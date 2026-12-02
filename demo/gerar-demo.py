@@ -71,14 +71,15 @@ GER = r'''<script>
   });
   // transporte: real × previsto por dia, nos últimos 45 dias
   var tr = ["Data;Frente;Fazenda;Talhão;Operação;Previsto (m³);Real (m³)"];
-  for (var d = 44; d >= 0; d--) {
+  var fimMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0), diasFuturos = Math.round((+fimMes - +hoje) / 864e5);
+  for (var d = 44; d >= -diasFuturos; d--) {
     var chuvoso = rnd() < .15;
     ["NOR", "SUL", "LES"].forEach(function (fr, fi) {
-      var lista = FAZ.filter(function (f) { return f[2] === fr; }), ativas = [lista[Math.floor((d + fi * 3) / 9) % lista.length], lista[Math.floor((d + fi * 3) / 7 + 1) % lista.length]];
+      var lista = FAZ.filter(function (f) { return f[2] === fr; }), md = function (x, n) { return ((x % n) + n) % n; }, ativas = [lista[md(Math.floor((d + fi * 3) / 9), lista.length)], lista[md(Math.floor((d + fi * 3) / 7 + 1), lista.length)]];
       ativas.forEach(function (f, j) {
-        var tl = talhoes.filter(function (t) { return t.faz === f; }), t = tl[(d + j) % tl.length];
+        var tl = talhoes.filter(function (t) { return t.faz === f; }), t = tl[(((d + j) % tl.length) + tl.length) % tl.length];
         var prev = 520 + (f[0] % 7) * 45, fator = chuvoso ? entre(.55, .85) : entre(.86, 1.12);
-        tr.push([diasAtras(d), fr, f[0], t.cod, "Transporte", prev, Math.round(prev * fator)].join(";"));
+        tr.push([diasAtras(d), fr, f[0], t.cod, "Transporte", prev, d > 0 ? Math.round(prev * fator) : ""].join(";"));
       });
     });
   }

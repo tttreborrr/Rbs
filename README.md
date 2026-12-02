@@ -18,27 +18,31 @@ O `painel-chuva.html` não leva nenhuma fazenda, coordenada ou planilha dentro. 
 
 A fonte é a **Bahnschrift**, que já vem no Windows 10 e 11 (o mesmo desenho DIN das placas de estrada). Nenhuma fonte é baixada da internet; em outros sistemas o painel usa uma fonte parecida do próprio computador. Os rótulos são em letra normal (sem caixa alta), e o número mais importante da tela é o ritmo de transporte: a porcentagem do previsto no período escolhido, com uma régua que mostra onde está o previsto.
 
-## Leitura geral e ritmo de transporte
+## Ritmo de transporte
 
-No topo fica uma faixa estreita de **Chuva**: os quatro números lado a lado (chovendo agora, com chuva hoje, próximas 24 h, últimos 7 dias) e, logo abaixo, **Ajustes** (recolhido) com as regras de chuva. Embaixo, o **mapa** fica à esquerda e o **Ritmo de transporte · real × previsto** à direita, com mais espaço para análise (em telas estreitas, um embaixo do outro). O ritmo lê uma planilha com colunas de **previsto** e **real** (e, se houver, **data** e **frente**/fazenda): mostra em destaque quanto do previsto já foi transportado no período escolhido (régua com a marca do previsto); logo abaixo, hoje (ou o último dia com dado), últimos 7 dias e mês, que também servem para trocar o período; um gráfico dos últimos 14 dias (verde ≥ 100% do previsto, amarelo 90–99%, vermelho < 90%) e uma tabela que pode ser vista **por dia, frente, fazenda, talhão ou operação** (conforme as colunas que a planilha tiver: Data, Frente, Fazenda/Projeto, Talhão, Operação). Clicando numa linha (uma fazenda, por exemplo), os números e o gráfico passam a mostrar só ela, e dá para ver o dia a dia dela escolhendo "Dia". Escolhendo uma frente no topo, mostra só ela; se a planilha não tiver a coluna Frente, a frente vem da lista de fazendas.
+Fica logo abaixo da faixa de chuva, na largura toda da tela, e sempre abre no **mês atual**.
+
+- **Frente**: os botões no topo do bloco são os mesmos do filtro "Frente" lá em cima (mudar um muda o outro). A frente escolhida aparece em destaque no título do painel ("Indicadores da Frente RRP").
+- **Destaque**: quanto do planejado já foi transportado no período, com a régua do planejado. No mês atual, o acumulado vai até o último dia que já tem real lançado.
+- **Três quadros** (clique para trocar o período): **mês atual** (acumulado), **mês anterior** (acumulado) e **últimos 7 dias** (ritmo médio por dia: real médio/dia de planejado médio/dia).
+- **Gráfico**: todos os dias do mês (ou os 7 dias), com o eixo vertical em m³/dia e o horizontal em data. Em cima de cada barra: o real (em cima, negrito) e o planejado (embaixo). Barra clara = planejado; barra cheia = real, com a cor da **aderência ao planejamento** (verde ≥ 100%, amarelo 90 a 99%, vermelho abaixo de 90%).
+- **Chuva do dia**: bolinha embaixo de cada data, em escala de azul que fica mais escura a partir de 4 mm, com os milímetros escritos embaixo (média das fazendas do gráfico). Os dias seguintes mostram a previsão.
+- **Planejado × real por dia**: tabela com a frente e cada fazenda, linhas Planejado, Real e Δ (diferença; entre parênteses quando faltou), uma coluna por dia e o total. A diferença só conta até o último dia com real lançado.
+- **Comparação**: logo abaixo, um gráfico para cada fazenda da frente (ou cada frente, em "Todas"), um embaixo do outro e na mesma escala, para ver o transporte saindo de uma fazenda e indo para outra.
+
+A planilha precisa de colunas de **previsto/planejado** e **real**; com **data**, **frente** e **fazenda** o painel mostra tudo acima. Ela é carregada em **⚙ Configurações** (no topo) ou pela pasta conectada.
 
 ## Demonstração (dados inventados)
 
 `demo/painel-chuva-demo.html` é o mesmo painel já carregado com 12 fazendas, talhões, estradas, operações e transporte **inventados**, para ver como fica sem precisar das planilhas. Ele guarda tudo num espaço separado do navegador, então não mistura com o painel de verdade. É gerado com `python3 demo/gerar-demo.py` (rode de novo depois de mudar o `painel-chuva.html`). Não é para levar para a TI: o arquivo para a empresa continua sendo o `painel-chuva.html`.
 
-### Comparar
+## Abertura e configurações
 
-O botão **Comparar** (no topo do Ritmo de transporte) mostra, embaixo do gráfico geral, um gráfico para cada item escolhido, **um embaixo do outro e na mesma escala**, com as mesmas datas e a chuva de cada um. Assim dá para ver o transporte saindo de uma fazenda e indo para outra. Escolha até 4 itens na lista "Adicionar…" ou clicando nas linhas da tabela (as escolhidas ficam marcadas com ✓); o × tira um item. Compara o que estiver em "Ver por" (fazenda, frente, talhão ou operação). **Sair da comparação** volta ao normal.
+O painel abre direto com **todas as fazendas da lista**; a frente é escolhida no filtro "Frente" lá em cima. A tela de abertura só aparece quando ainda não há lista de fazendas (para carregar a primeira).
 
-### Chuva em cada dia do gráfico de transporte
+**⚙ Configurações** (no topo, ao lado de Atualizar) reúne: as **regras de chuva** (chuva a partir de 4 mm, chuva forte acima de 6 mm, "chovendo agora"), carregar a **lista de fazendas** e a **planilha de transporte**, **conferir colunas** e **apagar os dados guardados**. O que é do mapa (talhões, estradas, planilha de TPC, pasta, cores) continua em ⚙ Configurações do mapa.
 
-Embaixo de cada data do gráfico de 14 dias aparece uma bolinha com a chuva daquele dia: branca = sem chuva, azul-clara = chuva fraca (1 a 4 mm), azul = chuva (4 a 6 mm), azul-escura e maior = chuva forte (acima de 6 mm). Passando o mouse na coluna do dia aparecem os milímetros: a média das fazendas do que está no gráfico (todas da tela, a frente escolhida ou a fazenda clicada), a fazenda com mais chuva e quantas tiveram 4 mm ou mais. Os limites são os das **Regras de chuva** (o link **Ajustar** abre essas regras); "Chuva fraca a partir de" é nova e vale só para as bolinhas. Para isso o painel busca 14 dias de histórico de chuva.
-
-## Tela inicial
-
-Ao abrir, aparece a tela para escolher **frentes** e **fazendas**. Clique no nome da frente para marcar todas dela, ou em cada fazenda. Depois clique em **Iniciar**: o painel busca e mostra só as marcadas. O botão **Trocar fazendas** (no topo) volta para essa tela. A escolha fica salva.
-
-A lista completa pode vir de uma **planilha do Excel** (.xlsx ou .csv): botão **Carregar planilha do Excel** ou arraste o arquivo para a tela inicial. O painel procura as colunas pelo nome do cabeçalho: nome da fazenda (`fazenda`), coordenadas (`Coordenadas`, ou `Latitude` e `Longitude`), e, se houver, `id`/`Código` e `Frente`. Sem coluna Frente, a frente é o que vem depois do " - " no nome.
+A lista pode vir de uma **planilha do Excel** (.xlsx ou .csv). O painel procura as colunas pelo nome do cabeçalho: nome da fazenda (`fazenda`), coordenadas (`Coordenadas`, ou `Latitude` e `Longitude`), e, se houver, `id`/`Código` e `Frente`. Sem coluna Frente, a frente é o que vem depois do " - " no nome.
 
 ## Áreas das fazendas no mapa
 
@@ -123,11 +127,7 @@ Os botões de carregar talhões, estradas, pasta e planilha de operações ficam
 
 ## Modelos de previsão
 
-No topo dá para escolher o modelo: **ECMWF** (europeu, o mesmo que o Windy mostra por padrão), **GFS** (americano), **ICON** (alemão) ou a **Média** dos três.
-Nas células dos próximos 7 dias, as três bolinhas mostram o que cada modelo prevê (vazia = sem chuva, meio cheia = chuva fraca, cheia = chuva).
-Ao abrir uma fazenda aparece a tabela comparando os três e um link para abrir o mesmo ponto no Windy.
-
-No fim da página há uma **Legenda** com as cores, siglas, a ficha de cada modelo (quem faz, detalhe, para que serve, confiança) e como o painel funciona.
+O seletor de modelo fica dentro de **Chuva por fazenda** (seção recolhida, lá embaixo), junto com a explicação de cada um: **ECMWF** (europeu, o padrão do Windy), **GFS** (americano), **ICON** (alemão) ou a **Média** dos três. A escolha vale para o painel todo. Abrindo uma fazenda, a **comparação dos modelos em mm por dia** mostra o que cada um prevê. São previsões de modelo, não medição; o painel busca 14 dias de histórico e 7 de previsão.
 
 ## Regras (botões − e + na tela)
 

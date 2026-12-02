@@ -26,6 +26,10 @@ No topo fica uma faixa estreita de **Chuva**: os quatro números lado a lado (ch
 
 `demo/painel-chuva-demo.html` é o mesmo painel já carregado com 12 fazendas, talhões, estradas, operações e transporte **inventados**, para ver como fica sem precisar das planilhas. Ele guarda tudo num espaço separado do navegador, então não mistura com o painel de verdade. É gerado com `python3 demo/gerar-demo.py` (rode de novo depois de mudar o `painel-chuva.html`). Não é para levar para a TI: o arquivo para a empresa continua sendo o `painel-chuva.html`.
 
+### Comparar
+
+O botão **Comparar** (no topo do Ritmo de transporte) mostra, embaixo do gráfico geral, um gráfico para cada item escolhido, **um embaixo do outro e na mesma escala**, com as mesmas datas e a chuva de cada um. Assim dá para ver o transporte saindo de uma fazenda e indo para outra. Escolha até 4 itens na lista "Adicionar…" ou clicando nas linhas da tabela (as escolhidas ficam marcadas com ✓); o × tira um item. Compara o que estiver em "Ver por" (fazenda, frente, talhão ou operação). **Sair da comparação** volta ao normal.
+
 ### Chuva em cada dia do gráfico de transporte
 
 Embaixo de cada data do gráfico de 14 dias aparece uma bolinha com a chuva daquele dia: branca = sem chuva, azul-clara = chuva fraca (1 a 4 mm), azul = chuva (4 a 6 mm), azul-escura e maior = chuva forte (acima de 6 mm). Passando o mouse na coluna do dia aparecem os milímetros: a média das fazendas do que está no gráfico (todas da tela, a frente escolhida ou a fazenda clicada), a fazenda com mais chuva e quantas tiveram 4 mm ou mais. Os limites são os das **Regras de chuva** (o link **Ajustar** abre essas regras); "Chuva fraca a partir de" é nova e vale só para as bolinhas. Para isso o painel busca 14 dias de histórico de chuva.

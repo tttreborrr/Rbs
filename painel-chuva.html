@@ -998,6 +998,18 @@ details.ajustes .rules { max-width: 640px; }
 .rchip { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 12px var(--font-data); color: #fff; }
 .rchip.bom { background: #1f7a33; } .rchip.atencao { background: #f2c230; color: #12201a; } .rchip.ruim { background: #d93a2b; }
 .tr-graf { width: 100%; height: auto; display: block; }
+.tr-comp { display: grid; gap: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
+.tr-comp-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.tr-comp-h b { font-family: var(--font-display); font-size: 16px; }
+.tr-comp-h select { padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: inherit; font-size: 13px; max-width: 100%; }
+.tr-comp-h .btn { font-size: 12.5px; padding: 5px 10px; margin-left: auto; }
+.tr-comp-item { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px 4px; }
+.tr-comp-t { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; font-size: 13.5px; }
+.tr-comp-n { width: 20px; height: 20px; border-radius: 50%; background: var(--brand); color: #fff; font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
+.tr-comp-x { margin-left: auto; border: 0; background: none; font-size: 18px; line-height: 1; width: 28px; height: 28px; border-radius: 6px; color: var(--ink-2); cursor: pointer; }
+.tr-comp-x:hover { background: var(--bg); }
+.tr-tab tr.comp td { background: color-mix(in srgb, var(--lime) 20%, transparent); }
+.tr-tab tr.comp td:first-child b::before { content: "✓ "; color: var(--brand); }
 .tr-chuva { stroke: #4f93df; stroke-width: 1.2; }
 .tr-chuva.sem { stroke: var(--line-2); }
 .tr-chuva.forte { stroke: #154a95; }
@@ -1449,6 +1461,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
           <span class="lbl">Ver por</span><span class="seg" id="trAgr"></span>
           <label class="btn" for="trFile">Carregar planilha de transporte</label>
           <input type="file" id="trFile" accept=".xlsx,.csv,.txt" hidden>
+          <button class="btn" type="button" id="trComp" aria-pressed="false" hidden>Comparar</button>
           <button class="btn" type="button" data-cc="transporte" id="trConf" hidden>Conferir colunas</button>
           <button class="btn" id="trOff" type="button" hidden>Remover planilha</button>
         </span>
@@ -4202,9 +4215,11 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var NOME = { sem: "sem chuva", fraca: "chuva fraca", chuva: "chuva", forte: "chuva forte" };
     return "Chuva: <b>" + f1(c.media) + " mm</b> (" + NOME[classeChuva(c.media)] + ")" + (c.n > 1 ? ", média de " + c.n + " fazendas<br>Maior: " + f1(c.maior.mm) + " mm em " + esc(c.maior.nome) + "<br>Com " + f1(state.params.lo) + " mm ou mais: " + c.nChuva + " de " + c.n : " em " + esc(c.maior.nome));
   }
+  var TRCOMP = { on: false, itens: [] };
   function renderTransporte() {
     var corpo = document.getElementById("trCorpo");
     document.getElementById("trOff").hidden = !TRANSP; document.getElementById("trConf").hidden = !TRANSP;
+    var bC = document.getElementById("trComp"); bC.hidden = !TRANSP; bC.classList.toggle("solid", TRCOMP.on); bC.setAttribute("aria-pressed", TRCOMP.on); bC.textContent = TRCOMP.on ? "Comparando" : "Comparar";
     var per = state.trPer || "7";
     var segAgr = document.getElementById("trAgr");
     if (!TRANSP) {
@@ -4223,7 +4238,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       if (so.length) linhas = so;
     }
     // item escolhido na tabela (fazenda, talhão…): o resto do bloco mostra só ele
-    var filtro = state.trFiltro;
+    var filtro = state.trFiltro, linhasSemFiltro = linhas;
     if (filtro) linhas = linhas.filter(function (l) { return chaveDim(l, filtro.dim) === filtro.chave; });
     var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
     var datas = linhas.filter(function (l) { return l.d != null; }).map(function (l) { return l.d; });
@@ -4257,18 +4272,20 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       return '<button type="button" class="tr-kpi' + (k[0] === per ? " on" : "") + '" data-p="' + k[0] + '" aria-pressed="' + (k[0] === per) + '" title="Mostrar ' + attr(k[1].toLowerCase()) + ' na régua e no gráfico"><span class="k">' + k[1] + "</span>" + chipRitmo(s.p, s.r) +
         '<span class="v">' + fNum(s.r, 0) + '<span class="of"> de ' + fNum(s.p, 0) + u + "</span></span></button>";
     }).join("") + "</div>";
-    // gráfico dos últimos 14 dias
-    if (dims.data && datas.length) {
+    // gráfico de 14 dias: monta para um conjunto de linhas (o total, ou cada item da comparação)
+    function diasDe(lin, fil) {
       var dias = [];
-      for (var i = 13; i >= 0; i--) { var dd = ref - i * 864e5, s = soma(linhas.filter(function (l) { return l.d === dd; })); dias.push({ d: dd, p: s.p, r: s.r }); }
-      var fazChuva = fazendasDoTransporte(filtro);
+      for (var i = 13; i >= 0; i--) { var dd = ref - i * 864e5, s = soma(lin.filter(function (l) { return l.d === dd; })); dias.push({ d: dd, p: s.p, r: s.r }); }
+      var fazChuva = fazendasDoTransporte(fil);
       dias.forEach(function (x) { x.chuva = fazChuva.length ? chuvaNoDia(fazChuva, x.d) : null; });
-      var temChuva = dias.some(function (x) { return x.chuva; });
-      var W = Math.max(320, Math.round(corpo.clientWidth || 700)), H = temChuva ? 192 : 170, L = 54, R = 8, T = 10, B = temChuva ? 46 : 24;
-      var bruto = Math.max(1, Math.max.apply(null, dias.map(function (x) { return Math.max(x.p, x.r); })));
-      var passo = Math.pow(10, Math.floor(Math.log10(bruto))), max = Math.ceil(bruto / passo * 2) * passo / 2;
+      return { dias: dias, fazChuva: fazChuva, temChuva: dias.some(function (x) { return x.chuva; }), bruto: Math.max(1, Math.max.apply(null, dias.map(function (x) { return Math.max(x.p, x.r); }))) };
+    }
+    function escalaDe(bruto) { var passo = Math.pow(10, Math.floor(Math.log10(bruto))); return Math.ceil(bruto / passo * 2) * passo / 2; }
+    function svgDias(G, max, Hbase, rotulo) {
+      var dias = G.dias, temChuva = G.temChuva;
+      var W = Math.max(320, Math.round(corpo.clientWidth || 700)), H = Hbase + (temChuva ? 22 : 0), L = 54, R = 8, T = 10, B = temChuva ? 46 : 24;
       var cw = (W - L - R) / dias.length, bw = Math.min(26, cw * .62), Y = function (v) { return T + (H - T - B) * (1 - v / max); };
-      var svg = '<svg class="tr-graf" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Transporte real e previsto por dia">';
+      var svg = '<svg class="tr-graf" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + attr(rotulo || "Transporte real e previsto por dia") + '">';
       [0, .5, 1].forEach(function (f) { var v = max * f; svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(v) + '" y2="' + Y(v) + '" stroke="var(--' + (f ? "line" : "line-2") + ')"/><text x="' + (L - 5) + '" y="' + (Y(v) + 3.5) + '" text-anchor="end">' + fNum(v, 0) + "</text>"; });
       var noPer = dias.map(function (x) { return dentro({ d: x.d }, per); }), j0 = noPer.indexOf(true), j1 = noPer.lastIndexOf(true);
       if (j0 >= 0) svg += '<rect class="faixa-per" x="' + (L + cw * j0) + '" y="' + T + '" width="' + cw * (j1 - j0 + 1) + '" height="' + (H - T - B) + '" rx="4"/>';
@@ -4281,13 +4298,45 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
           var cl = x.chuva ? classeChuva(x.chuva.media) : null, raio = { sem: 4.5, fraca: 5, chuva: 6, forte: 7 }[cl] || 4.5;
           svg += x.chuva ? '<circle class="tr-chuva ' + cl + '" cx="' + cx + '" cy="' + (H - 12) + '" r="' + raio + '" fill="' + COR_CHUVA_DIA[cl] + '"/>' : '<circle class="tr-chuva nd" cx="' + cx + '" cy="' + (H - 12) + '" r="4"/>';
         }
-        svg += '<rect x="' + (L + cw * j) + '" y="' + T + '" width="' + cw + '" height="' + (H - T) + '" fill="transparent" data-tip="' + attr("<b>" + fData(x.d) + "</b><br>Previsto: " + fNum(x.p, 0) + u + "<br>Real: " + fNum(x.r, 0) + u + (x.p > 0 ? "<br>" + fPct(x.r / x.p * 100) + "% do previsto" : "") + (temChuva ? '<div style="border-top:1px solid rgba(255,255,255,.25);margin:5px 0"></div>' + textoChuvaDia(x.chuva) : "")) + '"/>';
+        svg += '<rect x="' + (L + cw * j) + '" y="' + T + '" width="' + cw + '" height="' + (H - T) + '" fill="transparent" data-tip="' + attr((rotulo ? "<b>" + esc(rotulo) + "</b><br>" : "") + "<b>" + fData(x.d) + "</b><br>Previsto: " + fNum(x.p, 0) + u + "<br>Real: " + fNum(x.r, 0) + u + (x.p > 0 ? "<br>" + fPct(x.r / x.p * 100) + "% do previsto" : "") + (temChuva ? '<div style="border-top:1px solid rgba(255,255,255,.25);margin:5px 0"></div>' + textoChuvaDia(x.chuva) : "")) + '"/>';
       });
-      var legChuva = !temChuva ? "" : '<div class="tr-leg tr-leg-chuva"><span class="tr-leg-t">Chuva no dia' + (fazChuva.length > 1 ? " (média das fazendas)" : "") + ':</span>' +
+      return svg + "</svg>";
+    }
+    if (dims.data && datas.length) {
+      var G0 = diasDe(linhas, filtro);
+      var legChuva = !G0.temChuva ? "" : '<div class="tr-leg tr-leg-chuva"><span class="tr-leg-t">Chuva no dia' + (G0.fazChuva.length > 1 ? " (média das fazendas)" : "") + ':</span>' +
         '<span><i class="bol sem"></i>sem chuva</span><span><i class="bol fraca"></i>fraca (' + f1(state.params.fr != null ? state.params.fr : 1) + " a " + f1(state.params.lo) + " mm)</span>" +
         '<span><i class="bol chuva"></i>chuva (' + f1(state.params.lo) + " a " + f1(state.params.hi) + ' mm)</span><span><i class="bol forte"></i>forte (acima de ' + f1(state.params.hi) + " mm)</span>" +
         '<button type="button" class="tr-ajuste" id="trAjChuva">Ajustar</button></div>';
-      html += svg + '</svg>' + legChuva + '<div class="tr-leg"><span><i style="background:var(--dry);border:1px solid var(--line-2)"></i>Previsto</span><span><i style="background:' + COR_RITMO.bom + '"></i>Real ≥ 100%</span><span><i style="background:' + COR_RITMO.atencao + '"></i>90 a 99%</span><span><i style="background:' + COR_RITMO.ruim + '"></i>abaixo de 90%</span></div>';
+      html += svgDias(G0, escalaDe(G0.bruto), 170) + legChuva + '<div class="tr-leg"><span><i style="background:var(--dry);border:1px solid var(--line-2)"></i>Previsto</span><span><i style="background:' + COR_RITMO.bom + '"></i>Real ≥ 100%</span><span><i style="background:' + COR_RITMO.atencao + '"></i>90 a 99%</span><span><i style="background:' + COR_RITMO.ruim + '"></i>abaixo de 90%</span></div>';
+      // comparação: um gráfico embaixo do outro, mesma escala, para ver o transporte saindo de um e indo para outro
+      if (TRCOMP.on) {
+        var itens = TRCOMP.itens.filter(function (c) { return c.dim === agr; });
+        var opcoes = Object.keys(linhasSemFiltro.reduce(function (o, l) { o[chaveDim(l, agr)] = 1; return o; }, {})).filter(function (k) { return k && k !== "—"; })
+          .sort(function (a, b) { return rotuloDim(a, agr).localeCompare(rotuloDim(b, agr), "pt-BR"); });
+        html += '<div class="tr-comp"><div class="tr-comp-h"><b>Comparar</b><span class="src">mesma escala, um embaixo do outro</span>';
+        if (agr === "dia") html += '<span class="src">Escolha "Ver por" Frente, Fazenda, Talhão ou Operação para comparar.</span>';
+        else html += '<select id="trCompAdd" aria-label="Adicionar à comparação"' + (itens.length >= 4 ? " disabled" : "") + '><option value="">' + (itens.length >= 4 ? "Até 4 itens" : "Adicionar " + (((DIMS_TR.filter(function (x) { return x.k === agr; })[0] || {}).t) || "item").toLowerCase() + "…") + "</option>" +
+          opcoes.filter(function (k) { return !itens.some(function (c) { return c.chave === k; }); }).map(function (k) { return '<option value="' + attr(k) + '">' + esc(rotuloDim(k, agr)) + "</option>"; }).join("") + "</select>";
+        html += '<button type="button" class="btn" id="trCompSair">Sair da comparação</button></div>';
+        if (agr !== "dia" && !itens.length) html += '<p class="tr-vazio">Escolha na lista acima, ou clique nas linhas da tabela, os itens que quer ver lado a lado (até 4).</p>';
+        if (agr !== "dia" && itens.length) {
+          var Gs = itens.map(function (c) {
+            var lin = linhasSemFiltro.filter(function (l) { return chaveDim(l, c.dim) === c.chave; });
+            var G = diasDe(lin, c), sp = soma(lin.filter(function (l) { return dentro(l, per); }));
+            G.item = c; G.per = sp; return G;
+          });
+          var maxC = escalaDe(Math.max.apply(null, Gs.map(function (G) { return G.bruto; })));
+          Gs.forEach(function (G, i) {
+            var nome = rotuloDim(G.item.chave, G.item.dim), x = ritmo(G.per.p, G.per.r);
+            html += '<div class="tr-comp-item"><div class="tr-comp-t"><span class="tr-comp-n">' + (i + 1) + "</span><b>" + esc(nome) + "</b>" +
+              '<span class="src">' + fNum(G.per.r, 0) + " de " + fNum(G.per.p, 0) + u + " " + (per === "hoje" ? (ref === +hoje ? "hoje" : "em " + fData(ref)) : per === "7" ? "nos últimos 7 dias" : "no mês") + "</span>" + chipRitmo(G.per.p, G.per.r) +
+              '<button type="button" class="tr-comp-x" data-tira="' + attr(G.item.chave) + '" aria-label="Tirar ' + attr(nome) + ' da comparação">×</button></div>' +
+              svgDias(G, maxC, 130, nome) + "</div>";
+          });
+        }
+        html += "</div>";
+      }
     }
     // tabela pelo agrupamento escolhido, no período escolhido
     var g = {};
@@ -4301,14 +4350,29 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var vis = chaves.slice(0, trLimite);
     html += '<div class="scrollx tr-scroll"><table class="optab tr-tab"><thead><tr><th>' + titulo + "</th><th>Previsto</th><th>Real</th><th>Diferença</th><th>Ritmo</th></tr></thead><tbody>" +
       vis.map(function (k) {
-        var o = g[k], clic = agr !== "dia";
-        return "<tr" + (clic ? ' class="clic" data-c="' + attr(k) + '" title="Ver o dia a dia só deste item"' : "") + "><td><b>" + esc(rotuloDim(k, agr)) + "</b></td><td class='num r'>" + fNum(o.p, 0) + "</td><td class='num r'>" + fNum(o.r, 0) + "</td><td class='num r'>" + (o.r - o.p >= 0 ? "+" : "") + fNum(o.r - o.p, 0) + "</td><td>" + chipRitmo(o.p, o.r) + "</td></tr>";
+        var o = g[k], clic = agr !== "dia", naComp = TRCOMP.on && TRCOMP.itens.some(function (c) { return c.dim === agr && c.chave === k; });
+        return "<tr" + (clic ? ' class="clic' + (naComp ? " comp" : "") + '" data-c="' + attr(k) + '" title="' + (TRCOMP.on ? "Pôr ou tirar da comparação" : "Ver o dia a dia só deste item") + '"' : "") + "><td><b>" + esc(rotuloDim(k, agr)) + "</b></td><td class='num r'>" + fNum(o.p, 0) + "</td><td class='num r'>" + fNum(o.r, 0) + "</td><td class='num r'>" + (o.r - o.p >= 0 ? "+" : "") + fNum(o.r - o.p, 0) + "</td><td>" + chipRitmo(o.p, o.r) + "</td></tr>";
       }).join("") + "</tbody></table></div>";
     if (chaves.length > trLimite) html += '<div class="opmais"><button type="button" class="btn" id="trMais">Mostrar todos os ' + chaves.length + "</button></div>";
-    html += '<p class="src">Clique num período acima para trocar a régua' + (agr !== "dia" && chaves.length ? ", ou numa linha para ver o dia a dia só dela." : ".") + "</p>";
+    html += '<p class="src">Clique num período acima para trocar a régua' + (agr !== "dia" && chaves.length ? (TRCOMP.on ? ", ou numa linha para pôr ou tirar da comparação." : ", ou numa linha para ver o dia a dia só dela.") : ".") + "</p>";
     html += '<p class="src">Planilha: ' + esc(TRANSP.nome) + (TRANSP.aba ? " (aba " + esc(TRANSP.aba) + ")" : "") + ", " + TRANSP.nLinhas.toLocaleString("pt-BR") + " linhas" + (u ? ", em" + u : "") + "</p>";
     corpo.innerHTML = html;
   }
+  function alternarComp(chave) {
+    var agr = state.trAgr, tem = TRCOMP.itens.some(function (c) { return c.dim === agr && c.chave === chave; });
+    TRCOMP.itens = TRCOMP.itens.filter(function (c) { return c.dim === agr; });
+    if (tem) TRCOMP.itens = TRCOMP.itens.filter(function (c) { return c.chave !== chave; });
+    else if (TRCOMP.itens.length < 4) TRCOMP.itens.push({ dim: agr, chave: chave });
+    else setMsg("Dá para comparar até 4 de cada vez. Tire um para pôr outro.", "", 4000);
+    renderTransporte();
+  }
+  document.getElementById("trComp").addEventListener("click", function () {
+    TRCOMP.on = !TRCOMP.on;
+    if (TRCOMP.on && state.trAgr === "dia") { var dm = (TRANSP && TRANSP.dims) || {}; state.trAgr = dm.fazenda ? "fz" : dm.frente ? "fr" : dm.talhao ? "tl" : dm.operacao ? "op" : "dia"; }
+    if (TRCOMP.on && state.trFiltro && !TRCOMP.itens.length) TRCOMP.itens = [{ dim: state.trFiltro.dim, chave: state.trFiltro.chave }];
+    renderTransporte();
+  });
+  document.getElementById("trCorpo").addEventListener("change", function (e) { if (e.target.id === "trCompAdd" && e.target.value) alternarComp(e.target.value); });
   document.getElementById("trAgr").addEventListener("click", function (e) {
     var b = e.target.closest("button"); if (!b) return;
     state.trAgr = b.getAttribute("data-a"); trLimite = 300; save(); renderTransporte();
@@ -4318,8 +4382,11 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     if (e.target.id === "trMais") { trLimite = 1e9; renderTransporte(); return; }
     if (e.target.id === "trAjChuva") { var aj = document.getElementById("ajustes"); aj.open = true; aj.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); return; }
     var bp = e.target.closest("button.tr-kpi"); if (bp) { state.trPer = bp.getAttribute("data-p"); save(); renderTransporte(); return; }
+    if (e.target.id === "trCompSair") { TRCOMP.on = false; renderTransporte(); return; }
+    var tx = e.target.closest("[data-tira]"); if (tx) { var ch = tx.getAttribute("data-tira"); TRCOMP.itens = TRCOMP.itens.filter(function (c) { return !(c.dim === state.trAgr && c.chave === ch); }); renderTransporte(); return; }
     var tr = e.target.closest("tr.clic"); if (!tr) return;
     var c = tr.getAttribute("data-c");
+    if (TRCOMP.on) { alternarComp(c); return; }
     state.trFiltro = state.trFiltro && state.trFiltro.chave === c && state.trFiltro.dim === state.trAgr ? null : { dim: state.trAgr, chave: c };
     renderTransporte();
     document.getElementById("transp").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });

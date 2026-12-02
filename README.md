@@ -26,6 +26,10 @@ No topo fica uma faixa estreita de **Chuva**: os quatro números lado a lado (ch
 
 `demo/painel-chuva-demo.html` é o mesmo painel já carregado com 12 fazendas, talhões, estradas, operações e transporte **inventados**, para ver como fica sem precisar das planilhas. Ele guarda tudo num espaço separado do navegador, então não mistura com o painel de verdade. É gerado com `python3 demo/gerar-demo.py` (rode de novo depois de mudar o `painel-chuva.html`). Não é para levar para a TI: o arquivo para a empresa continua sendo o `painel-chuva.html`.
 
+### Chuva em cada dia do gráfico de transporte
+
+Embaixo de cada data do gráfico de 14 dias aparece uma bolinha com a chuva daquele dia: branca = sem chuva, azul-clara = chuva fraca (1 a 4 mm), azul = chuva (4 a 6 mm), azul-escura e maior = chuva forte (acima de 6 mm). Passando o mouse na coluna do dia aparecem os milímetros: a média das fazendas do que está no gráfico (todas da tela, a frente escolhida ou a fazenda clicada), a fazenda com mais chuva e quantas tiveram 4 mm ou mais. Os limites são os das **Regras de chuva** (o link **Ajustar** abre essas regras); "Chuva fraca a partir de" é nova e vale só para as bolinhas. Para isso o painel busca 14 dias de histórico de chuva.
+
 ## Tela inicial
 
 Ao abrir, aparece a tela para escolher **frentes** e **fazendas**. Clique no nome da frente para marcar todas dela, ou em cada fazenda. Depois clique em **Iniciar**: o painel busca e mostra só as marcadas. O botão **Trocar fazendas** (no topo) volta para essa tela. A escolha fica salva.

@@ -998,6 +998,18 @@ details.ajustes .rules { max-width: 640px; }
 .rchip { display: inline-block; padding: 1px 8px; border-radius: 999px; font: 600 12px var(--font-data); color: #fff; }
 .rchip.bom { background: #1f7a33; } .rchip.atencao { background: #f2c230; color: #12201a; } .rchip.ruim { background: #d93a2b; }
 .tr-graf { width: 100%; height: auto; display: block; }
+.tr-chuva { stroke: #4f93df; stroke-width: 1.2; }
+.tr-chuva.sem { stroke: var(--line-2); }
+.tr-chuva.forte { stroke: #154a95; }
+.tr-chuva.nd { fill: none; stroke: var(--line-2); stroke-dasharray: 2 2; }
+.tr-leg-chuva { align-items: center; }
+.tr-leg-t { font-weight: 600; color: var(--ink-2); }
+.tr-leg .bol { width: 11px; height: 11px; border-radius: 50%; display: inline-block; border: 1.2px solid #4f93df; }
+.tr-leg .bol.sem { background: #fff; border-color: var(--line-2); }
+.tr-leg .bol.fraca { background: #b9d6f4; }
+.tr-leg .bol.chuva { background: #4f93df; }
+.tr-leg .bol.forte { background: #1d5fbf; border-color: #154a95; }
+.tr-ajuste { all: unset; cursor: pointer; font-size: 12px; font-weight: 600; color: var(--brand); text-decoration: underline; }
 .tr-graf text { fill: var(--muted); font: 11.5px var(--font-data); }
 .tr-graf .faixa-per { fill: color-mix(in srgb, var(--brand) 9%, transparent); }
 .tr-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--ink-2); }
@@ -1345,6 +1357,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       <summary>Ajustes</summary>
       <div class="rules">
         <h3>Regras de chuva</h3>
+        <div class="rule"><div class="t">Chuva fraca a partir de<small>só nas bolinhas do ritmo de transporte</small></div><div class="step" data-p="fr"><button type="button" data-d="-1" aria-label="Diminuir">−</button><output></output><button type="button" data-d="1" aria-label="Aumentar">+</button></div></div>
         <div class="rule"><div class="t">Chuva a partir de<small>abaixo disso, sem chuva</small></div><div class="step" data-p="lo"><button type="button" data-d="-1" aria-label="Diminuir">−</button><output></output><button type="button" data-d="1" aria-label="Aumentar">+</button></div></div>
         <div class="rule"><div class="t">Chuva forte acima de<small>no dia, por fazenda</small></div><div class="step" data-p="hi"><button type="button" data-d="-1" aria-label="Diminuir">−</button><output></output><button type="button" data-d="1" aria-label="Aumentar">+</button></div></div>
         <div class="rule"><div class="t">“Chovendo agora” a partir de<small>intensidade do modelo na hora atual</small></div><div class="step" data-p="now"><button type="button" data-d="-1" aria-label="Diminuir">−</button><output></output><button type="button" data-d="1" aria-label="Aumentar">+</button></div></div>
@@ -1539,8 +1552,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
 
   var DEFAULT_TALHOES = ""; // o arquivo não leva nenhuma fazenda: cada usuário carrega a planilha na primeira vez
 
-  var DEFAULT_PARAMS = { lo: 4, hi: 6, now: 0.5 };
-  var STEP = { lo: 0.5, hi: 0.5, now: 0.1 };
+  var DEFAULT_PARAMS = { lo: 4, hi: 6, now: 0.5, fr: 1 };
+  var STEP = { lo: 0.5, hi: 0.5, now: 0.1, fr: 0.5 };
   var STORE = "chuvaFazendasDemo.v1";
   var REFRESH_MIN = 30;
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -1657,7 +1670,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       "&hourly=precipitation,precipitation_probability" +
       "&daily=precipitation_sum,precipitation_probability_max" +
       (withModels ? "&models=" + MODELS.map(function (m) { return m.id; }).join(",") : "") +
-      "&past_days=7&forecast_days=7&timezone=auto";
+      "&past_days=14&forecast_days=7&timezone=auto";
   }
   function getJson(url) {
     return fetch(url).then(function (r) {
@@ -1740,13 +1753,13 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   // dados inventados, só para mostrar como o painel funciona
   function demoData() {
     var now = new Date(); now.setMinutes(0, 0, 0);
-    var start = new Date(now); start.setHours(0); start.setDate(start.getDate() - 7);
+    var start = new Date(now); start.setHours(0); start.setDate(start.getDate() - 14);
     var seed = 11; function rnd() { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; }
     // frentes de chuva: [hora a partir de agora, duração h, intensidade mm/h, frente afetada ou "*"]
-    var storms = [[-130, 5, 3.2, "*"], [-60, 3, 1.2, "RRP"], [-1, 4, 2.4, "CPG"], [20, 3, 0.7, "*"], [52, 6, 2.6, "*"], [60, 3, 1.5, "RRP"], [100, 4, 0.9, "ACL"], [125, 5, 1.8, "CPG"]];
+    var storms = [[-300, 4, 2.6, "*"], [-250, 2, 0.6, "*"], [-205, 5, 1.6, "RRP"], [-170, 3, 0.5, "*"], [-130, 5, 3.2, "*"], [-60, 3, 1.2, "RRP"], [-1, 4, 2.4, "CPG"], [20, 3, 0.7, "*"], [52, 6, 2.6, "*"], [60, 3, 1.5, "RRP"], [100, 4, 0.9, "ACL"], [125, 5, 1.8, "CPG"]];
     return state.farms.map(function (t, k) {
       var hourly = { time: [], precipitation: [], precipitation_probability: [] };
-      for (var h = 0; h < 14 * 24; h++) {
+      for (var h = 0; h < 21 * 24; h++) {
         var d = new Date(start); d.setHours(d.getHours() + h);
         var rel = Math.round((d - now) / 3600000), v = 0, pb = Math.round(rnd() * 12);
         storms.forEach(function (s) {
@@ -1755,11 +1768,11 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         hourly.time.push(localIso(d)); hourly.precipitation.push(Math.round(v * 10) / 10); hourly.precipitation_probability.push(rel < 0 ? null : pb);
       }
       var daily = { time: [], precipitation_sum: [], precipitation_probability_max: [] };
-      for (var i = 0; i < 14; i++) {
+      for (var i = 0; i < 21; i++) {
         var slice = hourly.precipitation.slice(i * 24, i * 24 + 24), ps = hourly.precipitation_probability.slice(i * 24, i * 24 + 24);
         daily.time.push(hourly.time[i * 24].slice(0, 10));
         daily.precipitation_sum.push(Math.round(slice.reduce(function (a, b) { return a + b; }, 0) * 10) / 10);
-        daily.precipitation_probability_max.push(i < 7 ? null : Math.max.apply(null, ps.map(function (x) { return x || 0; })));
+        daily.precipitation_probability_max.push(i < 14 ? null : Math.max.apply(null, ps.map(function (x) { return x || 0; })));
       }
       var ci = hourly.time.indexOf(localIso(now));
       return { current: { time: localIso(now), precipitation: hourly.precipitation[ci] || 0 }, hourly: hourly, daily: daily };
@@ -1921,6 +1934,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     document.querySelectorAll(".lo").forEach(function (e) { e.textContent = f1(state.params.lo); });
     document.querySelectorAll(".hi").forEach(function (e) { e.textContent = f1(state.params.hi); });
     document.querySelectorAll(".nw").forEach(function (e) { e.textContent = f1(state.params.now); });
+    document.querySelectorAll(".fr").forEach(function (e) { e.textContent = f1(state.params.fr); });
   }
   document.querySelector(".rules").addEventListener("click", function (e) {
     var b = e.target.closest(".step button"); if (!b) return;
@@ -1929,6 +1943,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     v = Math.max(k === "now" ? 0.1 : 0.5, Math.min(50, v));
     p[k] = v;
     if (k === "lo" && p.lo > p.hi) p.hi = p.lo;
+    if (k === "fr" && p.fr > p.lo) p.fr = p.lo;
+    if (k === "lo" && p.fr > p.lo) p.fr = p.lo;
     if (k === "hi" && p.hi < p.lo) p.lo = p.hi;
     save(); paintSteps();
     var out = s.querySelector("output"); out.classList.remove("bump"); void out.offsetWidth; out.classList.add("bump");
@@ -2221,7 +2237,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       var hr = +h.time.slice(11, 13);
       return { v: h.mm, c: h.mm >= 1 ? "rain-bar" : "rain-1", mark: i === 0, lab: hr % 6 === 0 ? (hr === 0 ? dayShort(h.time) : hr + "h") : (i === 0 ? "agora" : ""), tip: "<b>" + h.time.slice(11, 16) + "</b> " + dayLong(h.time) + "<br>" + f1(h.mm) + " mm" + (h.prob != null ? " · " + h.prob + "%" : "") };
     });
-    var days = r.daily.map(function (d) {
+    var days = r.daily.filter(function (d) { return d.offset >= -7; }).map(function (d) {
       return { v: d.mm, c: d.past ? "muted" : d.st === "seco" ? "line-2" : d.st === "fraca" ? "rain-1" : "rain-bar", mark: d.today, lab: d.today ? "hoje" : String(dObj(d.date).getDate()), top: d.mm >= p.lo ? f1(d.mm) : "", tip: "<b>" + dayLong(d.date) + "</b><br>" + (d.past ? "Choveu " : d.today ? "Hoje " : "Previsão ") + f1(d.mm) + " mm" + (d.measured ? " (medido)" : "") + (d.prob != null ? " · " + d.prob + "%" : "") };
     });
     var ov = r.ov || {};
@@ -4161,6 +4177,31 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     return chave || "—";
   }
   var trLimite = 300;
+  // chuva do dia nas fazendas do que está no gráfico (fazenda escolhida, frente, ou as fazendas na tela)
+  var COR_CHUVA_DIA = { sem: "#ffffff", fraca: "#b9d6f4", chuva: "#4f93df", forte: "#1d5fbf" };
+  function fazendasDoTransporte(filtro) {
+    var todas = state.all || [];
+    if (filtro && (filtro.dim === "fz" || filtro.dim === "tl")) {
+      var cod = filtro.dim === "tl" ? filtro.chave.split("\u0001")[0] : filtro.chave, f = infoFazenda(cod);
+      return f ? todas.filter(function (r) { return key(r.t) === key(f); }) : [];
+    }
+    if (filtro && filtro.dim === "fr") { var fr = normTxt(filtro.chave); return todas.filter(function (r) { var g = normTxt(r.t.regiao); return g && (fr === g || fr.indexOf(g) >= 0); }); }
+    return state.rows || [];
+  }
+  function classeChuva(mm) { var p = state.params, fr = p.fr != null ? p.fr : 1; return mm > p.hi ? "forte" : mm >= p.lo ? "chuva" : mm >= fr ? "fraca" : "sem"; }
+  function chuvaNoDia(fazendas, ts) {
+    var d = new Date(ts), iso = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    var vals = [];
+    fazendas.forEach(function (r) { var x = (r.daily || []).filter(function (y) { return y.date === iso; })[0]; if (x) vals.push({ mm: x.mm, nome: r.t.nome.replace(/\s-\s*[^-]+$/, "") }); });
+    if (!vals.length) return null;
+    var soma = vals.reduce(function (a, v) { return a + v.mm; }, 0), maior = vals.reduce(function (a, v) { return v.mm > a.mm ? v : a; }, vals[0]);
+    return { media: soma / vals.length, maior: maior, n: vals.length, nChuva: vals.filter(function (v) { return v.mm >= state.params.lo; }).length };
+  }
+  function textoChuvaDia(c) {
+    if (!c) return "Chuva: sem dado para este dia";
+    var NOME = { sem: "sem chuva", fraca: "chuva fraca", chuva: "chuva", forte: "chuva forte" };
+    return "Chuva: <b>" + f1(c.media) + " mm</b> (" + NOME[classeChuva(c.media)] + ")" + (c.n > 1 ? ", média de " + c.n + " fazendas<br>Maior: " + f1(c.maior.mm) + " mm em " + esc(c.maior.nome) + "<br>Com " + f1(state.params.lo) + " mm ou mais: " + c.nChuva + " de " + c.n : " em " + esc(c.maior.nome));
+  }
   function renderTransporte() {
     var corpo = document.getElementById("trCorpo");
     document.getElementById("trOff").hidden = !TRANSP; document.getElementById("trConf").hidden = !TRANSP;
@@ -4220,7 +4261,10 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     if (dims.data && datas.length) {
       var dias = [];
       for (var i = 13; i >= 0; i--) { var dd = ref - i * 864e5, s = soma(linhas.filter(function (l) { return l.d === dd; })); dias.push({ d: dd, p: s.p, r: s.r }); }
-      var W = Math.max(320, Math.round(corpo.clientWidth || 700)), H = 170, L = 54, R = 8, T = 10, B = 24;
+      var fazChuva = fazendasDoTransporte(filtro);
+      dias.forEach(function (x) { x.chuva = fazChuva.length ? chuvaNoDia(fazChuva, x.d) : null; });
+      var temChuva = dias.some(function (x) { return x.chuva; });
+      var W = Math.max(320, Math.round(corpo.clientWidth || 700)), H = temChuva ? 192 : 170, L = 54, R = 8, T = 10, B = temChuva ? 46 : 24;
       var bruto = Math.max(1, Math.max.apply(null, dias.map(function (x) { return Math.max(x.p, x.r); })));
       var passo = Math.pow(10, Math.floor(Math.log10(bruto))), max = Math.ceil(bruto / passo * 2) * passo / 2;
       var cw = (W - L - R) / dias.length, bw = Math.min(26, cw * .62), Y = function (v) { return T + (H - T - B) * (1 - v / max); };
@@ -4232,10 +4276,18 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         var cx = L + cw * j + cw / 2, st = ritmo(x.p, x.r).st;
         if (x.p > 0) svg += '<rect x="' + (cx - bw / 2) + '" y="' + Y(x.p) + '" width="' + bw + '" height="' + (Y(0) - Y(x.p)) + '" rx="3" fill="var(--dry)" stroke="var(--line-2)"/>';
         if (x.r > 0) svg += '<rect x="' + (cx - bw * .3) + '" y="' + Y(x.r) + '" width="' + bw * .6 + '" height="' + (Y(0) - Y(x.r)) + '" rx="2" fill="' + (st ? COR_RITMO[st] : "var(--brand)") + '"/>';
-        svg += '<text x="' + cx + '" y="' + (H - 8) + '" text-anchor="middle"' + (x.d === ref ? ' style="fill:var(--ink);font-weight:600"' : "") + ">" + new Date(x.d).getDate() + "</text>";
-        svg += '<rect x="' + (L + cw * j) + '" y="' + T + '" width="' + cw + '" height="' + (H - T) + '" fill="transparent" data-tip="' + attr("<b>" + fData(x.d) + "</b><br>Previsto: " + fNum(x.p, 0) + u + "<br>Real: " + fNum(x.r, 0) + u + (x.p > 0 ? "<br>" + fPct(x.r / x.p * 100) + "% do previsto" : "")) + '"/>';
+        svg += '<text x="' + cx + '" y="' + (Y(0) + 15) + '" text-anchor="middle"' + (x.d === ref ? ' style="fill:var(--ink);font-weight:600"' : "") + ">" + new Date(x.d).getDate() + "</text>";
+        if (temChuva) {
+          var cl = x.chuva ? classeChuva(x.chuva.media) : null, raio = { sem: 4.5, fraca: 5, chuva: 6, forte: 7 }[cl] || 4.5;
+          svg += x.chuva ? '<circle class="tr-chuva ' + cl + '" cx="' + cx + '" cy="' + (H - 12) + '" r="' + raio + '" fill="' + COR_CHUVA_DIA[cl] + '"/>' : '<circle class="tr-chuva nd" cx="' + cx + '" cy="' + (H - 12) + '" r="4"/>';
+        }
+        svg += '<rect x="' + (L + cw * j) + '" y="' + T + '" width="' + cw + '" height="' + (H - T) + '" fill="transparent" data-tip="' + attr("<b>" + fData(x.d) + "</b><br>Previsto: " + fNum(x.p, 0) + u + "<br>Real: " + fNum(x.r, 0) + u + (x.p > 0 ? "<br>" + fPct(x.r / x.p * 100) + "% do previsto" : "") + (temChuva ? '<div style="border-top:1px solid rgba(255,255,255,.25);margin:5px 0"></div>' + textoChuvaDia(x.chuva) : "")) + '"/>';
       });
-      html += svg + '</svg><div class="tr-leg"><span><i style="background:var(--dry);border:1px solid var(--line-2)"></i>Previsto</span><span><i style="background:' + COR_RITMO.bom + '"></i>Real ≥ 100%</span><span><i style="background:' + COR_RITMO.atencao + '"></i>90 a 99%</span><span><i style="background:' + COR_RITMO.ruim + '"></i>abaixo de 90%</span></div>';
+      var legChuva = !temChuva ? "" : '<div class="tr-leg tr-leg-chuva"><span class="tr-leg-t">Chuva no dia' + (fazChuva.length > 1 ? " (média das fazendas)" : "") + ':</span>' +
+        '<span><i class="bol sem"></i>sem chuva</span><span><i class="bol fraca"></i>fraca (' + f1(state.params.fr != null ? state.params.fr : 1) + " a " + f1(state.params.lo) + " mm)</span>" +
+        '<span><i class="bol chuva"></i>chuva (' + f1(state.params.lo) + " a " + f1(state.params.hi) + ' mm)</span><span><i class="bol forte"></i>forte (acima de ' + f1(state.params.hi) + " mm)</span>" +
+        '<button type="button" class="tr-ajuste" id="trAjChuva">Ajustar</button></div>';
+      html += svg + '</svg>' + legChuva + '<div class="tr-leg"><span><i style="background:var(--dry);border:1px solid var(--line-2)"></i>Previsto</span><span><i style="background:' + COR_RITMO.bom + '"></i>Real ≥ 100%</span><span><i style="background:' + COR_RITMO.atencao + '"></i>90 a 99%</span><span><i style="background:' + COR_RITMO.ruim + '"></i>abaixo de 90%</span></div>';
     }
     // tabela pelo agrupamento escolhido, no período escolhido
     var g = {};
@@ -4264,6 +4316,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   document.getElementById("trCorpo").addEventListener("click", function (e) {
     if (e.target.id === "trLimpar") { state.trFiltro = null; renderTransporte(); return; }
     if (e.target.id === "trMais") { trLimite = 1e9; renderTransporte(); return; }
+    if (e.target.id === "trAjChuva") { var aj = document.getElementById("ajustes"); aj.open = true; aj.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); return; }
     var bp = e.target.closest("button.tr-kpi"); if (bp) { state.trPer = bp.getAttribute("data-p"); save(); renderTransporte(); return; }
     var tr = e.target.closest("tr.clic"); if (!tr) return;
     var c = tr.getAttribute("data-c");

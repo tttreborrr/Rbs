@@ -766,9 +766,9 @@ button { cursor: pointer; }
 .over { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 18px; padding-block: 0 18px; align-items: start; }
 @media (max-width: 1100px) { .over { grid-template-columns: minmax(0, 1fr); } .over > .transp { order: -1; } }
 .over.wide { grid-template-columns: minmax(0, 1fr); }
-.over, .over.wide { grid-template-columns: minmax(0, 1fr); }
-.over > .transp, .over.wide > .transp { order: -1; }
-#map.lf { height: 560px; }
+/* "Expandir" no ritmo de transporte: o mapa fica em cima e o ritmo desce na largura toda */
+.over.trwide { grid-template-columns: minmax(0, 1fr); }
+.over.trwide > .transp { order: 0; }
 .tr-kpi .k small { font-size: 11.5px; color: var(--muted); margin-left: 4px; }
 .tr-graf-t { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-top: 4px; }
 .tr-graf-t b { font-family: var(--font-display); font-size: 16px; }
@@ -880,6 +880,16 @@ button { cursor: pointer; }
 .cc-previa th { background: var(--bg); font-weight: 600; }
 .cc-previa th small { display: block; font-weight: 600; color: var(--brand); }
 .cc-previa .usada { background: color-mix(in srgb, var(--lime) 18%, transparent); }
+.arq-bloco { display: grid; gap: 8px; border-top: 1px solid var(--line); padding-top: 10px; }
+.arq-bloco h3 { margin: 0; font-size: 14px; font-weight: 700; }
+.arq-bloco .src { margin: 0; font-size: 12.5px; color: var(--ink-2); max-width: 110ch; }
+.arq-tab { width: 100%; border-collapse: collapse; font-size: 13px; }
+.arq-tab th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.arq-tab td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.arq-tab td:first-child { font-weight: 600; white-space: nowrap; }
+.arq-tab select { width: 100%; min-width: 180px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: inherit; }
+.arq-tab .btn { font-size: 12.5px; padding: 5px 10px; white-space: nowrap; }
+.arq-tab .atual { font-size: 12px; color: var(--muted); display: block; }
 .cc-res { margin: 0; font-size: 13px; padding: 8px 10px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); }
 .cc-pe { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .cc-aviso { flex: 1; font-size: 12.5px; color: var(--ink-2); min-width: 160px; }
@@ -996,6 +1006,8 @@ details.ajustes .rules { max-width: 640px; }
 .transp { padding: 14px 16px; display: grid; gap: 10px; align-content: start; min-width: 0; }
 .transp > * { min-width: 0; }
 .transp-h { display: grid; gap: 8px; }
+.transp-t { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.transp-t .btn { font-size: 12.5px; padding: 5px 12px; }
 .transp-h .grp { gap: 6px 8px; }
 .transp-h h3 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 19px; }
 .transp-h .btn { font-size: 12.5px; padding: 5px 10px; cursor: pointer; }
@@ -1095,6 +1107,10 @@ details.ajustes .rules { max-width: 640px; }
 
 /* quadro */
 details.secao { margin-top: 18px; }
+.mod-cfg { margin-top: 8px; border-top: 1px dashed var(--line); padding-top: 6px; }
+.mod-cfg summary { cursor: pointer; font-size: 12.5px; color: var(--ink-2); padding: 4px 0; }
+.mod-cfg .seg { margin: 6px 0; }
+.mod-cfg .src { margin: 0; font-size: 12px; color: var(--ink-2); max-width: 100ch; }
 .modelos-box { display: grid; gap: 6px; padding: 10px 2px 4px; }
 .modelos-box .src { margin: 0; font-size: 12.5px; color: var(--ink-2); max-width: 110ch; }
 details.secao > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
@@ -1388,6 +1404,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   </div>
   <div class="sync">
     <span class="sync-txt"><span id="syncTxt"><span class="dot"></span>Carregando…</span><span id="subtitle">Previsão Open-Meteo, atualizada a cada 30 min</span></span>
+    <button class="btn" id="btnArq" type="button" aria-haspopup="dialog">Arquivos</button>
     <button class="btn" id="btnCfg" type="button" aria-expanded="false" aria-controls="cfgGeral">⚙ Configurações</button>
     <button class="btn solid" id="btnRefresh" type="button">Atualizar</button>
   </div>
@@ -1451,7 +1468,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         <label class="btn" for="shpFile">Carregar talhões (shape, KML)</label>
         <input type="file" id="shpFile" multiple accept=".zip,.shp,.dbf,.prj,.cpg,.kml,.kmz,.geojson,.json" hidden>
         <span class="ar-info" id="arInfo">Nenhuma área carregada</span>
-        <label class="chk" for="arSo"><input type="checkbox" id="arSo"> Mostrar só os talhões das fazendas da frente escolhida no topo</label>
+        <label class="chk" for="arSo"><input type="checkbox" id="arSo"> Mostrar só os talhões da frente escolhida no topo (no mapa e na tabela de TPC)</label>
         <label class="ar-ctl" id="arCampoBox" for="arCampo" hidden>Ligar pela coluna <select id="arCampo"></select></label>
         <button class="btn" id="arZoom" type="button" hidden>Ver áreas</button>
         <button class="btn" type="button" data-cc="shape" id="arConf" hidden>Conferir campos do shape</button>
@@ -1512,7 +1529,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     </div>
     <div class="panel transp" id="transp">
       <div class="transp-h">
-        <h3>Ritmo de transporte <span class="h3-sub">real contra planejado</span></h3>
+        <div class="transp-t"><h3>Ritmo de transporte <span class="h3-sub">real contra planejado</span></h3><button class="btn" id="trExp" type="button" aria-pressed="false">Expandir</button></div>
         <span class="grp"><span class="lbl">Frente</span><span class="seg" id="trFrentes"></span></span>
         <input type="file" id="trFile" accept=".xlsx,.csv,.txt" hidden>
       </div>
@@ -1522,12 +1539,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
 
   <details class="secao" id="secChuva">
   <summary><span class="sec-t"><h2>Chuva por fazenda</h2><span class="sec-d">Hora a hora, próximos 7 dias e últimos 7 dias de cada fazenda</span></span><span class="sec-a" aria-hidden="true"></span></summary>
-  <div class="modelos-box">
-    <div class="grp"><span class="lbl">Modelo de chuva</span><div class="seg" id="models"></div></div>
-    <p class="src">Vale para o painel todo (faixa de chuva, mapa, fazendas e bolinhas do transporte). <b>ECMWF</b>: europeu, o padrão do Windy. <b>GFS</b>: americano. <b>ICON</b>: alemão. <b>Média</b>: média dos três. São previsões de modelo, não medição de pluviômetro; abrindo uma fazenda, a <b>comparação dos modelos em mm por dia</b> mostra o que cada um prevê.</p>
-  </div>
   <div class="board-head">
-    <div><p>Clique numa fazenda para ver as próximas horas, o histórico, a comparação dos modelos e abrir o ponto no Windy ou no Google Maps.</p></div>
+    <div><p>Clique numa fazenda para ver as próximas horas, o histórico, a comparação dos modelos (com a escolha do modelo de chuva) e abrir o ponto no Windy ou no Google Maps.</p></div>
     <div class="grp"><span class="lbl">Ordenar</span><div class="seg" id="sorts">
       <button type="button" data-s="rain">Mais chuva</button><button type="button" data-s="name">Nome</button><button type="button" data-s="region">Frente</button>
     </div></div>
@@ -1540,7 +1553,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     <summary><span class="sec-t"><h2>TPC</h2></span><span class="sec-a" aria-hidden="true"></span></summary>
     <div class="board-head">
       <div><p id="opsResumo"></p></div>
-      <div class="grp"><input type="search" id="opBusca" class="txt" placeholder="Buscar fazenda, projeto ou talhão" aria-label="Buscar na tabela"><label class="chk" for="opSo"><input type="checkbox" id="opSo"> Só das fazendas marcadas</label></div>
+      <div class="grp"><input type="search" id="opBusca" class="txt" placeholder="Buscar fazenda, projeto ou talhão" aria-label="Buscar na tabela"></div>
     </div>
     <div class="board opbox"><div class="scrollx"><table class="optab" id="opTab"></table></div><div class="opmais" id="opMais"></div></div>
   </details>
@@ -1549,6 +1562,28 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   <textarea id="txtFarms" hidden></textarea>
 </div>
 <div id="tip" role="tooltip"></div>
+<div class="cc" id="arqDlg" hidden role="dialog" aria-modal="true" aria-labelledby="arqTit">
+  <div class="cc-box">
+    <div class="cc-top"><h2 id="arqTit">Arquivos</h2><button type="button" class="pk-x" id="arqX" aria-label="Fechar">×</button></div>
+    <div class="arq-bloco">
+      <h3>Pasta conectada</h3>
+      <p class="src">O painel lê sozinho as planilhas e os shapes da pasta (inclusive várias abas de uma mesma planilha) e confere de 30 em 30 minutos se algo mudou.</p>
+      <div class="cfg-linha"><button type="button" class="btn" id="arqPasta">Conectar pasta</button><button type="button" class="btn" id="arqPastaLer" hidden>Ler pasta agora</button><span class="ar-info" id="arqPastaInfo"></span></div>
+    </div>
+    <div class="arq-bloco">
+      <h3>Ou escolha os arquivos</h3>
+      <p class="src">Pode ser uma planilha para cada coisa, ou uma só planilha com uma aba para cada: escolha o arquivo e a aba de cada linha. Escolhendo uma planilha com várias abas, as outras linhas já se preenchem com as abas que o painel reconheceu.</p>
+      <table class="arq-tab"><thead><tr><th>O quê</th><th>Arquivo</th><th>Aba</th><th></th></tr></thead><tbody id="arqCorpo"></tbody></table>
+      <input type="file" id="arqFile" accept=".xlsx,.csv,.txt" hidden>
+    </div>
+    <div class="arq-bloco">
+      <h3>Mapa</h3>
+      <div class="cfg-linha"><span class="cfg-n">Talhões (shape, KML)</span><label class="btn" for="shpFile">Escolher arquivos</label><span class="ar-info" id="arqShpInfo"></span></div>
+      <div class="cfg-linha"><span class="cfg-n">Estradas (shape, KML)</span><label class="btn" for="estFile">Escolher arquivos</label><span class="ar-info" id="arqEstInfo"></span></div>
+    </div>
+    <div class="cc-pe"><span class="cc-aviso" id="arqAviso"></span><button type="button" class="btn" id="arqFechar">Fechar</button><button type="button" class="btn solid" id="arqCarregar" disabled>Carregar</button></div>
+  </div>
+</div>
 <div class="cc" id="cc" hidden role="dialog" aria-modal="true" aria-labelledby="ccTit">
   <div class="cc-box">
     <div class="cc-top"><h2 id="ccTit">Conferir colunas</h2><button type="button" class="pk-x" id="ccX" aria-label="Fechar">×</button></div>
@@ -1636,7 +1671,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     state.sort = (s && s.sort) || "rain";
     state.modelSel = (s && s.modelSel) || "ecmwf";
     state.areaOp = s && s.areaOpV2 != null ? s.areaOpV2 : 1;
-    state.cfgMapa = !!(s && s.cfgMapa); state.secAbertas = (s && s.secAbertas) || {}; state.cores = (s && s.cores) || {}; state.estilo = Object.assign({ w: 3.5, listrada: false, listra: 12 }, (s && s.estilo) || {}); state.colunas = (s && s.colunas) || {}; state.mapWide = !!(s && s.mapWide); state.areasSo = s && s.areasSo != null ? s.areasSo : true; state.pastaAssin = (s && s.pastaAssin) || ""; state.fusoSemPrj = (s && s.fusoSemPrj) || ""; state.trPer = "mes"; // sempre abre no mês atual state.trAgr = (s && s.trAgr) || "fz"; state.mapaBase = (s && s.mapaBase) || "satelite"; state.verAreas = s ? s.verAreas : true; state.verEstradas = s ? s.verEstradas : true;
+    state.cfgMapa = !!(s && s.cfgMapa); state.secAbertas = (s && s.secAbertas) || {}; state.trWide = !!(s && s.trWide); state.cores = (s && s.cores) || {}; state.abas = (s && s.abas) || {}; state.estilo = Object.assign({ w: 3.5, listrada: false, listra: 12 }, (s && s.estilo) || {}); state.colunas = (s && s.colunas) || {}; state.mapWide = !!(s && s.mapWide); state.areasSo = true; // sempre abre marcada state.pastaAssin = (s && s.pastaAssin) || ""; state.fusoSemPrj = (s && s.fusoSemPrj) || ""; state.trPer = "mes"; // sempre abre no mês atual state.trAgr = (s && s.trAgr) || "fz"; state.mapaBase = (s && s.mapaBase) || "satelite"; state.verAreas = s ? s.verAreas : true; state.verEstradas = s ? s.verEstradas : true;
     state.cfgAreas = useCfg && CFG.areas && CFG.areas.geo ? CFG.areas : null;
     state.cfgOps = useCfg && CFG.ops && CFG.ops.talhoes ? CFG.ops : null;
     state.cfgEst = useCfg && CFG.estradas && CFG.estradas.geo ? CFG.estradas : null;
@@ -1649,7 +1684,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     else { var cat = parseTalhoes(state.text); state.sel = cat.length <= 30 ? cat.map(key) : []; }
   }
   function save() {
-    try { localStorage.setItem(STORE, JSON.stringify({ estilo: state.estilo, colunas: state.colunas, cores: state.cores, secAbertas: state.secAbertas, mapWide: state.mapWide, text: state.text, params: state.params, manual: state.manual, sort: state.sort, modelSel: state.modelSel, logo: state.logo, baseStamp: state.baseStamp, sel: state.sel, areaOpV2: state.areaOp, cfgMapa: state.cfgMapa, areasSo: state.areasSo, pastaAssin: state.pastaAssin, fusoSemPrj: state.fusoSemPrj, trPer: state.trPer, trAgr: state.trAgr, mapaBase: state.mapaBase, verAreas: state.verAreas, verEstradas: state.verEstradas, corAreas: state.corAreas, opSort: state.opSort, mapWide: state.mapWide })); } catch (e) {}
+    try { localStorage.setItem(STORE, JSON.stringify({ abas: state.abas, trWide: state.trWide, estilo: state.estilo, colunas: state.colunas, cores: state.cores, secAbertas: state.secAbertas, mapWide: state.mapWide, text: state.text, params: state.params, manual: state.manual, sort: state.sort, modelSel: state.modelSel, logo: state.logo, baseStamp: state.baseStamp, sel: state.sel, areaOpV2: state.areaOp, cfgMapa: state.cfgMapa, areasSo: state.areasSo, pastaAssin: state.pastaAssin, fusoSemPrj: state.fusoSemPrj, trPer: state.trPer, trAgr: state.trAgr, mapaBase: state.mapaBase, verAreas: state.verAreas, verEstradas: state.verEstradas, corAreas: state.corAreas, opSort: state.opSort, mapWide: state.mapWide })); } catch (e) {}
   }
 
   // ---------- números ----------
@@ -1944,14 +1979,15 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
 
   function renderModels() {
     var opts = state.avail.slice(); if (opts.length > 1) opts.push("media");
-    document.getElementById("models").innerHTML = opts.map(function (m) {
+    var htmlM = opts.map(function (m) {
       var mm = MODELS.filter(function (x) { return x.key === m; })[0];
       return '<button type="button" class="' + (m === state.modelSel ? "on" : "") + '" data-m="' + m + '" title="' + attr(mm ? mm.desc : m === "media" ? "média dos três modelos" : "") + '">' + esc(m === "media" ? "Média" : modelLabel(m)) + "</button>";
     }).join("");
+    document.querySelectorAll(".mod-seg").forEach(function (b) { b.innerHTML = htmlM; });
     document.getElementById("subtitle").textContent = "" + (state.modelSel === "media" ? "Média dos modelos ECMWF, GFS e ICON via Open-Meteo" : state.modelSel === "best" ? "Combinação padrão da Open-Meteo" : "Modelo " + modelLabel(state.modelSel) + " via Open-Meteo") + ", atualizado a cada 30 min";
   }
-  document.getElementById("models").addEventListener("click", function (e) {
-    var b = e.target.closest("button"); if (!b) return;
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest(".mod-seg button"); if (!b) return;
     state.modelSel = b.getAttribute("data-m"); save(); applyModel(); render({ animate: true });
   });
   function viewsList() { var v = ["now"]; var n = state.all && state.all[0] ? state.all[0].fut.length : 7; for (var i = 0; i < n; i++) v.push(i); return v; }
@@ -2230,7 +2266,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     board.className = "board" + (o.animate && !reduce ? " anim" : "");
     board.innerHTML = '<div class="rowg cols"><div>Fazenda</div><div>Agora</div><div>Próximas 24 h (mm por hora)</div><div id="colD7">Próximos 7 dias (mm no dia)</div><div>Últimos 7 dias</div></div>' +
       (rows.length ? rows.map(rowHtml).join("") : '<div class="rowg">Nenhuma fazenda nesta frente.</div>');
-    markColumn(); paintSorts();
+    markColumn(); paintSorts(); ligarModCfg();
     if (o.flip && !reduce) board.querySelectorAll(".farmrow").forEach(function (el) {
       var b = before[el.getAttribute("data-k")]; if (b == null) return;
       var dy = b - el.getBoundingClientRect().top;
@@ -2250,11 +2286,16 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     if (!e.target.classList.contains("rowg") || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault(); var k = +e.target.closest(".farmrow").getAttribute("data-k"); openFarm(state.open === k ? null : k, false);
   });
+  // seletor de modelo (dentro da comparação dos modelos da fazenda aberta): preenche e lembra se está aberto
+  function ligarModCfg() {
+    renderModels();
+    document.querySelectorAll(".mod-cfg").forEach(function (mc) { if (!mc.__lig) { mc.__lig = 1; mc.addEventListener("toggle", function () { state.modAberto = mc.open; }); } });
+  }
   function openFarm(k, scroll) {
     var prev = state.open; state.open = k;
     document.querySelectorAll("#board .farmrow").forEach(function (el) {
       var kk = +el.getAttribute("data-k"), isOpen = kk === k, r = state.all[kk];
-      if (isOpen && kk !== prev) el.querySelector(".detail .in").innerHTML = detailHtml(r);
+      if (isOpen && kk !== prev) { el.querySelector(".detail .in").innerHTML = detailHtml(r); ligarModCfg(); }
       el.classList.toggle("open", isOpen);
       el.querySelector(".rowg").setAttribute("aria-expanded", isOpen);
     });
@@ -2313,7 +2354,10 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         rowsC.map(function (row) {
           return '<tr class="' + (row[0] === state.modelSel ? "sel" : "") + '"><th class="m">' + modelLabel(row[0]) + "</th>" + r.fut.map(function (d, i) { var v = row[1][r.todayIdx + i] || 0; return '<td class="' + status(v) + '">' + f1(v) + "</td>"; }).join("") + "</tr>";
         }).join("") + "</table></div>" +
-        '<div class="agree">' + (firstAgree.length ? "Dias com chuva (" + f1(p.lo) + " mm ou mais) em pelo menos um modelo: " + firstAgree.join(" · ") + ". Quanto mais modelos concordam, mais confiável." : "Nenhum modelo prevê chuva de " + f1(p.lo) + " mm ou mais nos próximos 7 dias.") + "</div></div>";
+        '<div class="agree">' + (firstAgree.length ? "Dias com chuva (" + f1(p.lo) + " mm ou mais) em pelo menos um modelo: " + firstAgree.join(" · ") + ". Quanto mais modelos concordam, mais confiável." : "Nenhum modelo prevê chuva de " + f1(p.lo) + " mm ou mais nos próximos 7 dias.") + "</div>" +
+        // seletor do modelo, recolhido aqui dentro da comparação
+        '<details class="mod-cfg"' + (state.modAberto ? " open" : "") + '><summary>Modelo usado no painel: <b>' + esc(modelLabel(state.modelSel)) + "</b></summary>" +
+        '<div class="seg mod-seg"></div><p class="src">Vale para o painel todo (faixa de chuva, mapa, fazendas e bolinhas do ritmo de transporte). <b>ECMWF</b>: europeu, o padrão do Windy. <b>GFS</b>: americano. <b>ICON</b>: alemão. <b>Média</b>: média dos três. São previsões de modelo, não medição de pluviômetro.</p></details></div>';
     }
     var windy = "https://www.windy.com/" + r.t.lat.toFixed(3) + "/" + r.t.lon.toFixed(3) + "?rain," + r.t.lat.toFixed(3) + "," + r.t.lon.toFixed(3) + ",10";
     return '<div class="dgrid">' +
@@ -2690,10 +2734,10 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     // sem cabeçalho reconhecido: tenta ler as colunas na ordem id, fazenda, coordenadas
     return { texto: (abas[0] ? abas[0].linhas : []).map(function (l) { return l.join("\t"); }).join("\n"), aba: abas[0] ? abas[0].nome : "" };
   }
-  function importarArquivo(f) {
+  function importarArquivo(f, aba) {
     var avisa = function (h, c) { if (startOpen) stMsg(h, c); else setMsg(h, c === "err" ? "err" : "", c === "err" ? 12000 : 6000); };
-    avisa("Lendo " + esc(f.name) + "… (planilhas grandes podem levar alguns segundos)");
-    percorrerPlanilha(f, ["fazendas", "transporte", "operacoes"]).then(function (r) {
+    avisa("Lendo " + esc(f.name) + (aba ? " (aba " + esc(aba) + ")" : "") + "… (planilhas grandes podem levar alguns segundos)");
+    return percorrerPlanilha(f, aba ? ["fazendas"] : ["fazendas", "transporte", "operacoes"], false, aba).then(function (r) {
       if (r && r.tipo === "transporte") {
         usarTransporte({ nome: f.name, aba: r.aba, unidade: r.unidade, linhas: r.linhas, nLinhas: r.nLinhas, dims: r.dims, amostra: r.amostra }, true);
         avisa("Essa é a planilha de transporte: " + r.nLinhas.toLocaleString("pt-BR") + " linhas lidas. O ritmo de transporte já aparece no painel.", "ok");
@@ -3175,22 +3219,24 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var tipos = [];
     for (var i = 0; i < arqs.length; i++) {
       if (!/\.(xlsx|csv)$/i.test(arqs[i].f.name)) continue;
-      try { var c = await percorrerPlanilha(arqs[i].f, ["fazendas", "transporte", "operacoes"], true); if (c) tipos.push({ x: arqs[i], tipo: c.tipo }); } catch (e) { /* não é planilha do painel */ }
+      try { (await detectarAbas(arqs[i].f)).forEach(function (a) { if (a.tipo) tipos.push({ x: arqs[i], tipo: a.tipo, aba: a.nome }); }); } catch (e) { /* não é planilha do painel */ }
     }
-    var candF = tipos.filter(function (t) { return t.tipo === "fazendas"; }).sort(function (a, b) { return /fazend/i.test(b.x.f.name) - /fazend/i.test(a.x.f.name); });
-    var candO = tipos.filter(function (t) { return t.tipo === "operacoes"; }).sort(function (a, b) { return b.x.f.lastModified - a.x.f.lastModified; });
-    var candT = tipos.filter(function (t) { return t.tipo === "transporte"; }).sort(function (a, b) { return b.x.f.lastModified - a.x.f.lastModified; });
+    // a aba escolhida na janela Arquivos vem primeiro
+    var prefAba = function (tp) { var n = state.abas && state.abas[tp]; return function (t) { return n && t.aba === n ? 1 : 0; }; };
+    var candF = tipos.filter(function (t) { return t.tipo === "fazendas"; }).sort(function (a, b) { return (prefAba("fazendas")(b) - prefAba("fazendas")(a)) || (/fazend/i.test(b.x.f.name) - /fazend/i.test(a.x.f.name)); });
+    var candO = tipos.filter(function (t) { return t.tipo === "operacoes"; }).sort(function (a, b) { return (prefAba("operacoes")(b) - prefAba("operacoes")(a)) || (b.x.f.lastModified - a.x.f.lastModified); });
+    var candT = tipos.filter(function (t) { return t.tipo === "transporte"; }).sort(function (a, b) { return (prefAba("transporte")(b) - prefAba("transporte")(a)) || (b.x.f.lastModified - a.x.f.lastModified); });
     var lista = null, ops = null, transp = null;
     if (candT.length) {
-      try { var rt = await percorrerPlanilha(candT[0].x.f, ["transporte"]); if (rt) transp = { nome: candT[0].x.caminho, aba: rt.aba, unidade: rt.unidade, linhas: rt.linhas, nLinhas: rt.nLinhas, dims: rt.dims, amostra: rt.amostra }; }
+      try { var rt = await percorrerPlanilha(candT[0].x.f, ["transporte"], false, candT[0].aba); if (rt) transp = { nome: candT[0].x.caminho, aba: rt.aba, unidade: rt.unidade, linhas: rt.linhas, nLinhas: rt.nLinhas, dims: rt.dims, amostra: rt.amostra }; }
       catch (e) { erros.push(candT[0].x.caminho + ": " + e.message); }
     }
     if (candF.length) {
-      try { var rf = await percorrerPlanilha(candF[0].x.f, ["fazendas"]); if (rf && parseTalhoes(rf.texto).length) lista = { texto: rf.texto, nome: candF[0].x.caminho }; }
+      try { var rf = await percorrerPlanilha(candF[0].x.f, ["fazendas"], false, candF[0].aba); if (rf && parseTalhoes(rf.texto).length) lista = { texto: rf.texto, nome: candF[0].x.caminho }; }
       catch (e) { erros.push(candF[0].x.caminho + ": " + e.message); }
     }
     if (candO.length) {
-      try { var ro = await percorrerPlanilha(candO[0].x.f, ["operacoes"]); if (ro) ops = { nome: candO[0].x.caminho, aba: ro.aba, talhoes: ro.talhoes, nLinhas: ro.nLinhas, rotuloData: ro.rotuloData, amostra: ro.amostra }; }
+      try { var ro = await percorrerPlanilha(candO[0].x.f, ["operacoes"], false, candO[0].aba); if (ro) ops = { nome: candO[0].x.caminho, aba: ro.aba, talhoes: ro.talhoes, nLinhas: ro.nLinhas, rotuloData: ro.rotuloData, amostra: ro.amostra }; }
       catch (e) { erros.push(candO[0].x.caminho + ": " + e.message); }
     }
     // áreas: shapefiles agrupados pelo nome; .zip, .kml, .kmz e .geojson um por um (só as ligadas à lista)
@@ -3572,8 +3618,9 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     if (tipo === "shape") { ligarTalhoes(); ligarAreas(); painelAreas(); painelOps(); desenharAreas(); renderOps(); setMsg("Talhões do shape ligados de novo: " + (OPS ? (OPS.ligados || 0) + " com informação da planilha." : "carregue a planilha de TPC."), "", 6000); return; }
     var f = ARQ[tipo], inp = { fazendas: "xlsFile", operacoes: "opsFile", transporte: "trFile" }[tipo];
     if (!f) { setMsg("Escolha a planilha de novo para ler com as colunas que você marcou.", "", 8000); document.getElementById(inp).click(); return; }
-    if (tipo === "fazendas") { importarArquivo(f); return; }
-    var dt = new DataTransfer(); dt.items.add(f); var el = document.getElementById(inp); el.files = dt.files; el.dispatchEvent(new Event("change", { bubbles: true }));
+    if (tipo === "fazendas") { importarArquivo(f, ARQ_ABA.fazendas); return; }
+    if (tipo === "operacoes") { lerOps(f, ARQ_ABA.operacoes); return; }
+    lerTransp(f, ARQ_ABA.transporte);
   }
   document.getElementById("ccTipos").addEventListener("click", function (e) { var b = e.target.closest("button[data-t]"); if (b) { CC.tipo = b.getAttribute("data-t"); desenharConferencia(); } });
   document.getElementById("ccCorpo").addEventListener("change", function (e) {
@@ -3595,6 +3642,76 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   document.getElementById("cc").addEventListener("click", function (e) { if (e.target.id === "cc") fecharConferencia(); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !document.getElementById("cc").hidden) fecharConferencia(); });
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-cc]"); if (b) abrirConferencia(b.getAttribute("data-cc")); });
+
+  // ---------- janela Arquivos: pasta ou um arquivo (e uma aba) para cada planilha ----------
+  var ARQSEL = { fazendas: null, operacoes: null, transporte: null }, ARQ_TIPOS = [["fazendas", "Lista de fazendas"], ["operacoes", "Planilha de TPC"], ["transporte", "Ritmo de transporte"]];
+  var NOME_TIPO = { fazendas: "lista de fazendas", operacoes: "TPC", transporte: "transporte" };
+  var arqLinhaEscolhendo = null;
+  function atualAtual(tipo) {
+    if (tipo === "fazendas") { var n = parseTalhoes(state.text).length; return n ? n + " fazendas" + (AMOSTRA_FAZ && AMOSTRA_FAZ.arquivo ? " de " + AMOSTRA_FAZ.arquivo + (AMOSTRA_FAZ.aba ? " (aba " + AMOSTRA_FAZ.aba + ")" : "") : "") : "nenhuma"; }
+    if (tipo === "operacoes") return OPS ? OPS.nome + (OPS.aba ? " (aba " + OPS.aba + ")" : "") : "nenhuma";
+    return TRANSP ? TRANSP.nome + (TRANSP.aba ? " (aba " + TRANSP.aba + ")" : "") : "nenhuma";
+  }
+  function desenharArq() {
+    document.getElementById("arqCorpo").innerHTML = ARQ_TIPOS.map(function (t) {
+      var sel = ARQSEL[t[0]], opts = "";
+      if (sel) opts = sel.abas.map(function (a) { return '<option value="' + attr(a.nome) + '"' + (a.nome === sel.aba ? " selected" : "") + ">" + esc(a.nome || "(arquivo .csv)") + (a.tipo ? " — parece " + NOME_TIPO[a.tipo] : " — não reconhecida") + "</option>"; }).join("") + '<option value="\u0000"' + (sel.aba === "\u0000" ? " selected" : "") + ">Não carregar</option>";
+      return '<tr data-t="' + t[0] + '"><td>' + t[1] + '</td><td>' + (sel ? "<b>" + esc(sel.file.name) + "</b>" : "") + '<span class="atual">Agora: ' + esc(atualAtual(t[0])) + "</span></td>" +
+        "<td>" + (sel ? '<select aria-label="Aba para ' + attr(t[1]) + '">' + opts + "</select>" : '<span class="src">–</span>') + '</td><td><button type="button" class="btn arq-esc">Escolher arquivo</button></td></tr>';
+    }).join("");
+    var algum = ARQ_TIPOS.some(function (t) { return ARQSEL[t[0]] && ARQSEL[t[0]].aba !== "\u0000"; });
+    document.getElementById("arqCarregar").disabled = !algum;
+    var pi = document.getElementById("pastaInfo");
+    document.getElementById("arqPastaInfo").textContent = PASTA.handle ? (pi && !pi.hidden ? pi.textContent : "Pasta " + PASTA.handle.name) : "Nenhuma pasta conectada";
+    document.getElementById("arqPasta").textContent = PASTA.handle ? "Trocar pasta" : "Conectar pasta";
+    document.getElementById("arqPastaLer").hidden = !PASTA.handle;
+    document.getElementById("arqShpInfo").textContent = AREAS.geo ? AREAS.nome + ", " + AREAS.geo.features.length + " talhões" : "nenhum";
+    document.getElementById("arqEstInfo").textContent = ESTRADAS.geo ? ESTRADAS.nome + ", " + ESTRADAS.geo.features.length + " trechos" : "nenhuma";
+  }
+  function abrirArq() { desenharArq(); document.getElementById("arqDlg").hidden = false; document.getElementById("arqX").focus({ preventScroll: true }); }
+  function fecharArq() { document.getElementById("arqDlg").hidden = true; }
+  document.getElementById("btnArq").onclick = abrirArq;
+  document.getElementById("arqX").onclick = fecharArq;
+  document.getElementById("arqFechar").onclick = fecharArq;
+  document.getElementById("arqDlg").addEventListener("click", function (e) { if (e.target.id === "arqDlg") fecharArq(); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape" && !document.getElementById("arqDlg").hidden) fecharArq(); });
+  document.getElementById("arqPasta").onclick = function () { document.getElementById("btnPasta").click(); setTimeout(desenharArq, 1500); };
+  document.getElementById("arqPastaLer").onclick = function () { document.getElementById("btnPastaLer").click(); setTimeout(desenharArq, 1500); };
+  document.getElementById("arqCorpo").addEventListener("click", function (e) {
+    var b = e.target.closest(".arq-esc"); if (!b) return;
+    arqLinhaEscolhendo = b.closest("tr").getAttribute("data-t"); document.getElementById("arqFile").click();
+  });
+  document.getElementById("arqCorpo").addEventListener("change", function (e) {
+    var tr = e.target.closest("tr"); if (!tr || e.target.tagName !== "SELECT") return;
+    ARQSEL[tr.getAttribute("data-t")].aba = e.target.value; desenharArq();
+  });
+  document.getElementById("arqFile").addEventListener("change", function (e) {
+    var f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f || !arqLinhaEscolhendo) return;
+    var tipo = arqLinhaEscolhendo, av = document.getElementById("arqAviso");
+    av.textContent = "Lendo as abas de " + f.name + "…";
+    detectarAbas(f).then(function (abas) {
+      var achou = function (tp) { var a = abas.filter(function (x) { return x.tipo === tp; })[0]; return a ? a.nome : null; };
+      ARQSEL[tipo] = { file: f, abas: abas, aba: achou(tipo) != null ? achou(tipo) : (state.abas[tipo] && abas.some(function (a) { return a.nome === state.abas[tipo]; }) ? state.abas[tipo] : abas[0].nome) };
+      // planilha com várias abas: preenche as outras linhas vazias com as abas reconhecidas
+      ARQ_TIPOS.forEach(function (t) { if (t[0] !== tipo && !ARQSEL[t[0]] && achou(t[0]) != null) ARQSEL[t[0]] = { file: f, abas: abas, aba: achou(t[0]) }; });
+      var rec = abas.filter(function (a) { return a.tipo; }).length;
+      av.textContent = f.name + ": " + abas.length + " aba" + (abas.length > 1 ? "s" : "") + ", " + rec + " reconhecida" + (rec === 1 ? "" : "s") + ". Confira a aba de cada linha e clique em Carregar.";
+      desenharArq();
+    }).catch(function (err) { av.textContent = "Não foi possível abrir " + f.name + ": " + err.message; });
+  });
+  document.getElementById("arqCarregar").addEventListener("click", function () {
+    var fila = ARQ_TIPOS.filter(function (t) { return ARQSEL[t[0]] && ARQSEL[t[0]].aba !== "\u0000"; }).map(function (t) { return t[0]; });
+    fila.forEach(function (tipo) { state.abas[tipo] = ARQSEL[tipo].aba; }); save();
+    fecharArq();
+    // uma de cada vez: lista de fazendas primeiro (as outras dependem dela)
+    var ordem = ["fazendas", "operacoes", "transporte"].filter(function (t) { return fila.indexOf(t) >= 0; }), i = 0;
+    (function proxima() {
+      if (i >= ordem.length) { ARQSEL = { fazendas: null, operacoes: null, transporte: null }; return; }
+      var tipo = ordem[i++], sel = ARQSEL[tipo], aba = sel.aba || undefined;
+      var p = tipo === "fazendas" ? Promise.resolve(importarArquivo(sel.file, aba)) : tipo === "operacoes" ? lerOps(sel.file, aba) : lerTransp(sel.file, aba);
+      Promise.resolve(p).then(function () { setTimeout(proxima, 400); });
+    })();
+  });
 
   // amostra da cor com o xadrez por trás (para dar para ver a opacidade)
   function amostraCor(k) { var x = cor(k); return '<span class="sw xadrez" aria-hidden="true"><i style="background:' + x.c + ";opacity:" + x.a + '"></i></span>'; }
@@ -3712,8 +3829,9 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       return { t: t, r: rows[p] || null, nome: ft ? ft.nome.replace(/\s-\s*[^-]+$/, "") : t.nomeProj ? t.nomeProj.replace(/\s-\s*[^-]+$/, "") : "Projeto " + t.proj, mapa: !!noMapa[t.chave], tpc: tpcDe(t, "max"), colhido: !!t.colhido };
     });
     var soMarcadas = lista.filter(function (x) { return x.r; });
-    state.opFiltroVazio = document.getElementById("opSo").checked && !soMarcadas.length;
-    var base = document.getElementById("opSo").checked && soMarcadas.length ? soMarcadas : lista;
+    var soFrente = state.areasSo !== false;
+    state.opFiltroVazio = soFrente && !soMarcadas.length;
+    var base = soFrente && soMarcadas.length ? soMarcadas : lista;
     state.opTotal = OPS.talhoes.length;
     var q = normTxt(document.getElementById("opBusca").value);
     if (q) base = base.filter(function (x) { return (normTxt(x.nome) + " " + normTxt(x.t.proj) + " " + normTxt(x.t.talhao) + " " + normTalh(x.t.talhao).toLowerCase()).indexOf(q) >= 0; });
@@ -3737,7 +3855,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var tpcMax = lista.reduce(function (a, x) { return x.tpc != null && x.tpc > a ? x.tpc : a; }, 0);
     document.getElementById("opsResumo").innerHTML = (OPS.nLinhas ? "<b>" + OPS.nLinhas.toLocaleString("pt-BR") + "</b> linhas lidas. " : "") + "Mostrando <b>" + lista.length.toLocaleString("pt-BR") + "</b> de " + state.opTotal.toLocaleString("pt-BR") + " talhões" + (function (n) { return n ? ", <b>" + n + "</b> colhido" + (n > 1 ? "s" : "") : ""; })(lista.filter(function (x) { return x.colhido; }).length) + (comMs.length ? ", <b>" + comMs.length + "</b> com madeira segura" : "") + ", volume de <b>" + fNum(vol, 1) + "</b>, TPC máximo de <b>" + tpcMax + " dias</b>" +
       (AREAS.geo ? ". " + (OPS.ligados || 0) + " áreas ligadas ao mapa." : ". Carregue os shapes para ver os talhões no mapa.") +
-      (state.opFiltroVazio ? "<br>Nenhum talhão das fazendas marcadas; mostrando todos." : "") + '<br><span class="src">Planilha: ' + esc(OPS.nome) + (OPS.aba ? " (aba " + esc(OPS.aba) + ")" : "") + "</span>";
+      (state.opFiltroVazio ? "<br>Nenhum talhão da frente escolhida; mostrando todos." : "") + '<br><span class="src">Planilha: ' + esc(OPS.nome) + (OPS.aba ? " (aba " + esc(OPS.aba) + ")" : "") + "</span>";
     var sw = function (k) { return s.c === k ? (s.d < 0 ? " ▼" : " ▲") : ""; };
     var vis = lista.slice(0, opLimite);
     var temMs = OPS.talhoes.some(function (t) { return t.ms != null; });
@@ -3767,7 +3885,6 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     if (th) { var c = th.getAttribute("data-s"); state.opSort = { c: c, d: state.opSort.c === c ? -state.opSort.d : (c === "faz" || c === "talhao" ? 1 : -1) }; save(); renderOps(); return; }
     var tr = e.target.closest("tbody tr"); if (tr && tr.classList.contains("temmapa")) focarTalhao(tr.getAttribute("data-k"));
   });
-  document.getElementById("opSo").addEventListener("change", renderOps);
   document.getElementById("opBusca").addEventListener("input", renderOps);
 
   function focarTalhao(chave) {
@@ -3813,14 +3930,16 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   };
   function lerPlanilhaQualquer(f) { return /\.(csv|txt)$/i.test(f.name) ? f.text().then(lerCsv) : f.arrayBuffer().then(lerXlsx); }
   document.getElementById("opsFile").addEventListener("change", function (e) {
-    var f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    var f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) lerOps(f);
+  });
+  function lerOps(f, aba) {
     document.getElementById("opsInfo").textContent = "Lendo " + f.name + "…";
-    percorrerPlanilha(f, ["operacoes"]).then(function (r) {
+    return percorrerPlanilha(f, ["operacoes"], false, aba).then(function (r) {
       if (!r) throw new Error("não achei as colunas. A planilha precisa ter uma coluna de talhão (cd_talhao) e uma de madeira segura ou de volume");
       usarOperacoes({ nome: f.name, aba: r.aba, talhoes: r.talhoes, nLinhas: r.nLinhas, rotuloData: r.rotuloData, amostra: r.amostra }, true);
       setMsg(r.talhoes.length + " talhões lidos de " + esc(f.name) + ".", "", 5000);
-    }).catch(function (err) { painelOps(); setMsg("Não foi possível ler a planilha de operações: " + esc(err.message) + ".", "err", 10000); });
-  });
+    }).catch(function (err) { painelOps(); setMsg("Não foi possível ler a planilha de TPC" + (aba ? " (aba " + esc(aba) + ")" : "") + ": " + esc(err.message) + ".", "err", 10000); });
+  }
 
   // ---------- simplifica os contornos (deixa o mapa leve) ----------
   function simplificarAnel(pts, tol) {
@@ -3861,6 +3980,16 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       if (d.open && id === "secChuva") render({ animate: false });
     });
   });
+  function aplicarTrWide() {
+    document.querySelector(".over").classList.toggle("trwide", !!state.trWide);
+    var b = document.getElementById("trExp"); b.textContent = state.trWide ? "Recolher" : "Expandir"; b.setAttribute("aria-pressed", !!state.trWide);
+    b.title = state.trWide ? "Voltar o ritmo para o lado do mapa" : "Ritmo de transporte na largura toda, embaixo do mapa";
+    setTimeout(function () { if (LM) LM.invalidateSize({ pan: false }); renderTransporte(); }, 60);
+  }
+  document.getElementById("trExp").onclick = function () {
+    state.trWide = !state.trWide; save(); aplicarTrWide();
+    if (state.trWide) setTimeout(function () { document.getElementById("transp").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" }); }, 120);
+  };
   document.getElementById("btnWide").onclick = function () {
     state.mapWide = !state.mapWide; save(); aplicarMapaGrande();
     if (state.mapWide) document.querySelector(".mapbox").scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
@@ -4078,7 +4207,22 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     };
   }
   // último arquivo lido de cada tipo (só enquanto a página está aberta), para reler depois da conferência
-  var ARQ = {};
+  var ARQ = {}, ARQ_ABA = {};
+  // o que tem em cada aba de uma planilha (lista de fazendas, TPC, transporte ou nada)
+  async function detectarAbas(file) {
+    if (/\.(csv|txt)$/i.test(file.name)) { var c = await percorrerCsv(file, ["fazendas", "transporte", "operacoes"], true); return [{ nome: "", tipo: c ? c.tipo : null }]; }
+    var z = abrirZip(await file.arrayBuffer()), textos = await textosEmFluxo(z), abas = await abasDoLivro(z), out = [];
+    for (var a = 0; a < abas.length; a++) {
+      var f = fluxoDeTexto(z, abas[a].caminho), tipo = null;
+      if (f) {
+        var perc = novoPercurso(["fazendas", "transporte", "operacoes"], true);
+        await emBlocos(f, "</row>", function (bloco) { var ls = linhasDaAbaTexto(bloco, textos); for (var i = 0; i < ls.length; i++) if (perc.linha(ls[i]) === false) return false; });
+        var r = perc.fim(); tipo = r ? r.tipo : null;
+      }
+      out.push({ nome: abas[a].nome, tipo: tipo });
+    }
+    return out;
+  }
   function fluxoDeTexto(z, nome) {
     var a = z.arqs[nome]; if (!a) return null;
     var dados = z.dados(nome), bruto = new Blob([dados]).stream();
@@ -4122,9 +4266,10 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       return { nome: s.getAttribute("name"), caminho: "xl/" + (rel[s.getAttribute("r:id")] || "").replace(/^\/?(xl\/)?/, "") };
     });
   }
-  async function percorrerXlsx(file, tipos, soCabecalho) {
+  async function percorrerXlsx(file, tipos, soCabecalho, soAba) {
     var z = abrirZip(await file.arrayBuffer());
     var textos = await textosEmFluxo(z), abas = await abasDoLivro(z);
+    if (soAba) abas = abas.filter(function (a) { return a.nome === soAba; });
     for (var a = 0; a < abas.length; a++) {
       var f = fluxoDeTexto(z, abas[a].caminho); if (!f) continue;
       var perc = novoPercurso(tipos, soCabecalho), parou = false;
@@ -4152,16 +4297,16 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     });
     return perc.fim();
   }
-  function percorrerPlanilha(file, tipos, soCabecalho) {
-    return (/\.(csv|txt)$/i.test(file.name) ? percorrerCsv(file, tipos, soCabecalho) : percorrerXlsx(file, tipos, soCabecalho)).then(function (r) {
-      if (r && !soCabecalho && r.amostra) { ARQ[r.tipo] = file; r.amostra.arquivo = file.name; r.amostra.aba = r.aba || ""; r.amostra.nLinhas = r.nLinhas || null; if (r.tipo === "fazendas") { AMOSTRA_FAZ = r.amostra; idbKv("amostraFaz", "put", r.amostra); } }
+  function percorrerPlanilha(file, tipos, soCabecalho, soAba) {
+    return (/\.(csv|txt)$/i.test(file.name) ? percorrerCsv(file, tipos, soCabecalho) : percorrerXlsx(file, tipos, soCabecalho, soAba)).then(function (r) {
+      if (r && !soCabecalho && r.amostra) { ARQ[r.tipo] = file; ARQ_ABA[r.tipo] = soAba || ""; r.amostra.arquivo = file.name; r.amostra.aba = r.aba || ""; r.amostra.nLinhas = r.nLinhas || null; if (r.tipo === "fazendas") { AMOSTRA_FAZ = r.amostra; idbKv("amostraFaz", "put", r.amostra); } }
       return r;
     });
   }
   var AMOSTRA_FAZ = null;
 
   document.getElementById("fusoSemPrj").addEventListener("change", function (e) { state.fusoSemPrj = e.target.value; save(); });
-  document.getElementById("arSo").addEventListener("change", function (e) { state.areasSo = e.target.checked; save(); desenharAreas(); });
+  document.getElementById("arSo").addEventListener("change", function (e) { state.areasSo = e.target.checked; save(); desenharAreas(); renderOps(); });
   document.getElementById("btnLimpar").onclick = function () {
     if (!confirm("Apagar a lista, os shapes, a planilha de operações, os ajustes e a pasta guardados neste computador?")) return;
     location.href = location.href.replace(/[?#].*$/, "") + "?limpar";
@@ -4436,7 +4581,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
           svg += '<circle class="tr-chuva" cx="' + cx + '" cy="' + (Y(0) + 27) + '" r="' + (grande ? 6 : 5) + '" fill="' + corChuva(mm) + '"/>' +
             (mostrar || mm >= state.params.lo ? '<text class="mm' + (mm >= state.params.lo ? " forte" : "") + '" x="' + cx + '" y="' + (Y(0) + 44) + '" text-anchor="middle">' + (mm < 0.05 ? "0" : f1(mm)) + "</text>" : "");
         } else if (temChuva && !fut) svg += '<circle class="tr-chuva nd" cx="' + cx + '" cy="' + (Y(0) + 27) + '" r="4"/>';
-        svg += '<rect x="' + (L + cw * j) + '" y="' + T + '" width="' + cw + '" height="' + (H - T) + '" fill="transparent" data-tip="' + attr("<b>" + esc(rotulo) + "</b><br><b>" + fData(x.d) + "</b><br>Planejado: " + fNum(x.p, 0) + u + "<br>Real: " + fNum(x.r, 0) + u + (x.p > 0 ? "<br>" + fPct(x.r / x.p * 100) + "% do planejado" : "") + (temChuva ? '<div style="border-top:1px solid rgba(255,255,255,.25);margin:5px 0"></div>' + textoChuvaDia(x.chuva) : "")) + '"/>';
+        svg += '<rect x="' + (L + cw * j) + '" y="' + T + '" width="' + cw + '" height="' + (H - T) + '" fill="transparent" data-tip="' + attr("<b>" + esc(rotulo) + "</b><br><b>" + fData(x.d) + "</b><br>Planejado: " + fNum(x.p, 0) + u + (fut && !(x.r > 0) ? "<br>Real: ainda não lançado" : "<br>Real: " + fNum(x.r, 0) + u + (x.p > 0 ? "<br>" + fPct(x.r / x.p * 100) + "% do planejado" : "")) + (temChuva ? '<div style="border-top:1px solid rgba(255,255,255,.25);margin:5px 0"></div>' + textoChuvaDia(x.chuva) : "")) + '"/>';
       });
       return svg + "</svg>";
     }
@@ -4449,13 +4594,15 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var bp = e.target.closest("button.tr-kpi"); if (bp) { state.trPer = bp.getAttribute("data-p"); save(); renderTransporte(); }
   });
   document.getElementById("trFile").addEventListener("change", function (e) {
-    var f = e.target.files && e.target.files[0]; e.target.value = ""; if (!f) return;
+    var f = e.target.files && e.target.files[0]; e.target.value = ""; if (f) lerTransp(f);
+  });
+  function lerTransp(f, aba) {
     document.getElementById("trCorpo").innerHTML = '<p class="tr-vazio">Lendo ' + esc(f.name) + "…</p>";
-    percorrerPlanilha(f, ["transporte"]).then(function (r) {
+    return percorrerPlanilha(f, ["transporte"], false, aba).then(function (r) {
       if (!r) throw new Error("não achei as colunas. A planilha precisa de uma coluna de previsto e uma de real");
       usarTransporte({ nome: f.name, aba: r.aba, unidade: r.unidade, linhas: r.linhas, nLinhas: r.nLinhas, dims: r.dims, amostra: r.amostra }, true);
-    }).catch(function (err) { renderTransporte(); setMsg("Não foi possível ler a planilha de transporte: " + esc(err.message) + ".", "err", 10000); });
-  });
+    }).catch(function (err) { renderTransporte(); setMsg("Não foi possível ler a planilha de transporte" + (aba ? " (aba " + esc(aba) + ")" : "") + ": " + esc(err.message) + ".", "err", 10000); });
+  }
   document.getElementById("trOff").onclick = function () { TRANSP = null; idbKv("transporte", "del"); renderTransporte(); };
   var trRedim = null;
   window.addEventListener("resize", function () { clearTimeout(trRedim); trRedim = setTimeout(function () { if (TRANSP) renderTransporte(); }, 250); });
@@ -4484,7 +4631,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     return !!(d && d.geo);
   });
   painelPasta();
-  pintarModoCor(); listaCores(); painelEstiloEstradas(); aplicarMapaGrande(); painelOps(); aplicarCfgMapa(); painelEstradas(); renderTransporte();
+  pintarModoCor(); listaCores(); painelEstiloEstradas(); aplicarMapaGrande(); aplicarTrWide(); painelOps(); aplicarCfgMapa(); painelEstradas(); renderTransporte();
   idbKv("transporte", "get").then(function (d) { if (d && d.linhas) usarTransporte(d, false); });
   idbKv("amostraFaz", "get").then(function (d) { if (d && d.cab) AMOSTRA_FAZ = d; });
   (state.cfgEst ? Promise.resolve(state.cfgEst).then(function (d) { idbKv("estradas", "put", d); return d; }) : idbKv("estradas", "get")).then(function (d) {

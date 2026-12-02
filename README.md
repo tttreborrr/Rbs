@@ -20,7 +20,7 @@ A fonte é a **Bahnschrift**, que já vem no Windows 10 e 11 (o mesmo desenho DI
 
 ## Ritmo de transporte
 
-Fica logo abaixo da faixa de chuva, na largura toda da tela, e sempre abre no **mês atual**.
+Fica ao lado do mapa e sempre abre no **mês atual**. O botão **Expandir** (no canto do bloco) deixa o mapa em cima e desce o ritmo para a largura toda, com mais espaço para os números do gráfico; **Recolher** volta para o lado do mapa.
 
 - **Frente**: os botões no topo do bloco são os mesmos do filtro "Frente" lá em cima (mudar um muda o outro). A frente escolhida aparece em destaque no título do painel ("Indicadores da Frente RRP").
 - **Destaque**: quanto do planejado já foi transportado no período, com a régua do planejado. No mês atual, o acumulado vai até o último dia que já tem real lançado.
@@ -30,7 +30,15 @@ Fica logo abaixo da faixa de chuva, na largura toda da tela, e sempre abre no **
 - **Planejado × real por dia**: tabela com a frente e cada fazenda, linhas Planejado, Real e Δ (diferença; entre parênteses quando faltou), uma coluna por dia e o total. A diferença só conta até o último dia com real lançado.
 - **Comparação**: logo abaixo, um gráfico para cada fazenda da frente (ou cada frente, em "Todas"), um embaixo do outro e na mesma escala, para ver o transporte saindo de uma fazenda e indo para outra.
 
-A planilha precisa de colunas de **previsto/planejado** e **real**; com **data**, **frente** e **fazenda** o painel mostra tudo acima. Ela é carregada em **⚙ Configurações** (no topo) ou pela pasta conectada.
+A planilha precisa de colunas de **previsto/planejado** e **real**; com **data**, **frente** e **fazenda** o painel mostra tudo acima. Ela é carregada em **Arquivos** ou em **⚙ Configurações** (no topo), ou pela pasta conectada.
+
+## Arquivos (pasta, planilhas e abas)
+
+O botão **Arquivos**, no topo, abre uma janela com:
+
+- **Pasta conectada**: conectar (ou trocar) a pasta e ler agora. O painel olha **todas as abas** de cada planilha da pasta.
+- **Ou escolha os arquivos**: uma linha para a lista de fazendas, a planilha de TPC e a de transporte. Em cada uma, escolha o arquivo e a **aba** (o painel mostra o que reconheceu em cada aba). Dá para usar **uma única planilha com uma aba para cada coisa**: ao escolher o arquivo numa linha, as outras se preenchem com as abas reconhecidas. **Carregar** lê tudo. A aba escolhida fica guardada e vale também para a pasta conectada.
+- **Mapa**: escolher os arquivos de talhões e de estradas.
 
 ## Demonstração (dados inventados)
 
@@ -118,7 +126,7 @@ Os botões de carregar talhões, estradas, pasta e planilha de operações ficam
 
 ## O que aparece
 
-- **Mapa**: mapa de verdade, com zoom, satélite (padrão) ou mapa de ruas, e nomes de estradas (Esri). Em Configurações do mapa, "Mostrar só os talhões das fazendas da frente escolhida no topo" deixa no mapa só os talhões das fazendas que estão na tela. As fazendas são pintadas pela chuva do momento escolhido; fazenda com chuva pulsa. Se a rede bloquear o mapa, aparece um mapa simples no lugar.
+- **Mapa**: mapa de verdade, com zoom, satélite (padrão) ou mapa de ruas, e nomes de estradas (Esri). Em Configurações do mapa, "Mostrar só os talhões da frente escolhida no topo" (sempre marcada ao abrir) deixa no mapa e na tabela de TPC só os talhões das fazendas da frente escolhida. As fazendas são pintadas pela chuva do momento escolhido; fazenda com chuva pulsa. Se a rede bloquear o mapa, aparece um mapa simples no lugar.
 - **Momento**: Agora, Hoje, Amanhã e os próximos dias. O botão ▶ passa os dias um a um, como um radar.
 - **Frente**: filtra as frentes de carregamento RRP, CPG, ACL etc. (o que vem depois do " - " no nome).
 - **Chuva** (faixa do topo): quantas fazendas estão com chuva agora, no dia escolhido, nas próximas 24 h e quanto choveu nos últimos 7 dias.
@@ -127,7 +135,7 @@ Os botões de carregar talhões, estradas, pasta e planilha de operações ficam
 
 ## Modelos de previsão
 
-O seletor de modelo fica dentro de **Chuva por fazenda** (seção recolhida, lá embaixo), junto com a explicação de cada um: **ECMWF** (europeu, o padrão do Windy), **GFS** (americano), **ICON** (alemão) ou a **Média** dos três. A escolha vale para o painel todo. Abrindo uma fazenda, a **comparação dos modelos em mm por dia** mostra o que cada um prevê. São previsões de modelo, não medição; o painel busca 14 dias de histórico e 7 de previsão.
+O seletor de modelo fica recolhido dentro da **comparação dos modelos, em mm por dia**: abra **Chuva por fazenda**, clique numa fazenda e, embaixo da comparação, em "Modelo usado no painel". Junto está a explicação de cada um: **ECMWF** (europeu, o padrão do Windy), **GFS** (americano), **ICON** (alemão) ou a **Média** dos três. A escolha vale para o painel todo. Abrindo uma fazenda, a **comparação dos modelos em mm por dia** mostra o que cada um prevê. São previsões de modelo, não medição; o painel busca 14 dias de histórico e 7 de previsão.
 
 ## Regras (botões − e + na tela)
 

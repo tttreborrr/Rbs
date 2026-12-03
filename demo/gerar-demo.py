@@ -62,21 +62,12 @@ GER = r'''<script>
     var pts = FAZ.filter(function (f) { return f[2] === fr; }).sort(function (p, q) { return p[4] - q[4]; }).map(function (f) { return [f[4], f[3]]; });
     estradas.push({ type: "Feature", properties: { TIPO: "Cascalhada", NOME: "Estrada da frente " + fr }, geometry: { type: "LineString", coordinates: pts } });
   });
-  // planilha de TPC no mesmo formato da empresa: uma linha por transporte (o corte se repete em cada linha),
-  // datas de início como número do Excel, CTO como data
-  function serial(d) { var x = new Date(+hoje - d * 864e5); return Math.round((Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) - Date.UTC(1899, 11, 30)) / 864e5); }
-  var ops = ["nom_projeto;id_projeto;cd_talhao;dcr_atividade;vlr_area;data_cto;flag_cto;Vol_Colheita;VolxTPC;Início_Corte;Fim_Corte;TPC_Ponderado;data_cto_transp;flag_cto_transp;Vol_Transporte;Inicio_Transp;Fim_Transp;%Chuva Ajustado"];
+  // planilha de TPC no mesmo formato da empresa: com data_cto/flag_cto = talhão colhido
+  var ops = ["ID-Talhão;id_projeto;cd_talhao;nom_projeto;data_cto;flag_cto;Volume_Total;TPC_Ponderado;% Chuva Ajustado"];
   talhoes.forEach(function (t) {
     if (rnd() < .15) return;
-    var ini = Math.round(entre(8, 110)), fim = Math.max(0, ini - Math.round(entre(3, 12))), corteAberto = rnd() < .2;
-    var vol = entre(1500, 16000), tpc = Math.max(1, Math.round((ini + fim) / 2)), msp = [0, .5, .75, 1, 1, 1][Math.floor(rnd() * 6)];
-    var base = [t.faz[1] + " - " + t.faz[2], t.faz[0], t.cod, "CORTE", br(entre(10, 90), 2), corteAberto ? "" : diasAtras(fim), corteAberto ? "" : "S", br(vol, 2), br(vol * tpc, 3), serial(ini), corteAberto ? "" : serial(fim), br(tpc, 3)];
-    var r = rnd(), nTr = corteAberto || r < .3 ? 0 : 1 + Math.floor(rnd() * 3), fimTodos = r > .78;
-    if (!nTr) { ops.push(base.concat(["", "", "", "", "", msp]).join(";")); return; }
-    for (var i = 0; i < nTr; i++) {
-      var iT = Math.max(0, fim - 2 - i * 4), comCto = fimTodos || i < nTr - 1, cT = Math.max(0, iT - Math.round(entre(1, 3)));
-      ops.push(base.concat([comCto ? diasAtras(cT) : "", comCto ? "S" : "N", br(vol / nTr * entre(.9, 1.05), 3), br(serial(iT) + entre(.2, .9), 4).replace(",", "."), comCto ? br(serial(cT) + entre(.2, .9), 4).replace(",", ".") : "", msp]).join(";"));
-    }
+    var tpc = Math.round(entre(3, 95)), colhido = rnd() < .22, cto = colhido ? diasAtras(Math.round(entre(0, 40))) : "";
+    ops.push([t.faz[0] + "-" + t.cod, t.faz[0], t.cod, t.faz[1] + " - " + t.faz[2], cto, colhido ? "S" : "", br(entre(1500, 22000), 2), tpc, Math.round(entre(55, 100)) + "%"].join(";"));
   });
   // transporte: real × previsto por dia, nos últimos 45 dias
   var tr = ["Data;Frente;Fazenda;Talhão;Operação;Previsto (m³);Real (m³)"];

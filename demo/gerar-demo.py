@@ -70,7 +70,7 @@ GER = r'''<script>
     ops.push([t.faz[0] + "-" + t.cod, t.faz[0], t.cod, t.faz[1] + " - " + t.faz[2], cto, colhido ? "S" : "", br(entre(1500, 22000), 2), tpc, Math.round(entre(55, 100)) + "%"].join(";"));
   });
   // transporte: real × previsto por dia, nos últimos 45 dias
-  var tr = ["Data;Frente;Fazenda;Talhão;Operação;Previsto (m³);Real (m³)"];
+  var tr = ["Data;Frente;Fazenda;Talhão;Operação;Tipo de madeira;Previsto (m³);Real (m³)"];
   var fimMes = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0), diasFuturos = Math.round((+fimMes - +hoje) / 864e5);
   for (var d = 44; d >= -diasFuturos; d--) {
     var chuvoso = rnd() < .15;
@@ -79,7 +79,10 @@ GER = r'''<script>
       ativas.forEach(function (f, j) {
         var tl = talhoes.filter(function (t) { return t.faz === f; }), t = tl[(((d + j) % tl.length) + tl.length) % tl.length];
         var prev = 520 + (f[0] % 7) * 45, fator = chuvoso ? entre(.55, .85) : entre(.86, 1.12);
-        tr.push([diasAtras(d), fr, f[0], t.cod, "Transporte", prev, d > 0 ? Math.round(prev * fator) : ""].join(";"));
+        // parte em madeira de chuva, parte em madeira de seca (nos dias de chuva sai mais madeira de chuva)
+        var parteChuva = chuvoso ? entre(.6, .9) : entre(.1, .45), pc = Math.round(prev * parteChuva);
+        tr.push([diasAtras(d), fr, f[0], t.cod, "Transporte", "Madeira de chuva", pc, d > 0 ? Math.round(pc * fator) : ""].join(";"));
+        tr.push([diasAtras(d), fr, f[0], t.cod, "Transporte", "Madeira de seca", prev - pc, d > 0 ? Math.round((prev - pc) * fator) : ""].join(";"));
       });
     });
   }

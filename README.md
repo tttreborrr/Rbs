@@ -20,17 +20,17 @@ A fonte é a **Bahnschrift**, que já vem no Windows 10 e 11 (o mesmo desenho DI
 
 ## Ritmo de transporte
 
-Fica ao lado do mapa e sempre abre no **mês atual**. O botão **Expandir** (no canto do bloco) deixa o mapa em cima e desce o ritmo para a largura toda, com mais espaço para os números do gráfico; **Recolher** volta para o lado do mapa.
+Fica ao lado do mapa e sempre abre no **mês atual**. **Expandir** (no canto do bloco) deixa o mapa em cima e desce o ritmo para a largura toda; **Recolher** volta.
 
-- **Frente**: os botões no topo do bloco são os mesmos do filtro "Frente" lá em cima (mudar um muda o outro). A frente escolhida aparece em destaque no título do painel ("Indicadores da Frente RRP").
-- **Destaque**: quanto do planejado já foi transportado no período, com a régua do planejado. No mês atual, o acumulado vai até o último dia que já tem real lançado.
-- **Três quadros** (clique para trocar o período): **mês atual** (acumulado), **mês anterior** (acumulado) e **últimos 7 dias** (ritmo médio por dia: real médio/dia de planejado médio/dia).
-- **Gráfico**: todos os dias do mês (ou os 7 dias), com o eixo vertical em m³/dia e o horizontal em data. Em cima de cada barra: o real (em cima, negrito) e o planejado (embaixo). Barra clara = planejado; barra cheia = real, com a cor da **aderência ao planejamento** (verde ≥ 100%, amarelo 90 a 99%, vermelho abaixo de 90%).
-- **Chuva do dia**: bolinha embaixo de cada data, em escala de azul que fica mais escura a partir de 4 mm, com os milímetros escritos embaixo (média das fazendas do gráfico). Os dias seguintes mostram a previsão.
-- **Planejado × real por dia**: tabela com a frente e cada fazenda, linhas Planejado, Real e Δ (diferença; entre parênteses quando faltou), uma coluna por dia e o total. A diferença só conta até o último dia com real lançado.
-- **Comparação**: logo abaixo, um gráfico para cada fazenda da frente (ou cada frente, em "Todas"), um embaixo do outro e na mesma escala, para ver o transporte saindo de uma fazenda e indo para outra.
+- **Frente**: os botões do bloco são os mesmos do filtro "Frente" lá em cima. O nome da frente aparece grande no título do painel e em cima do gráfico.
+- **Destaque**: quanto do previsto já foi transportado no período, com a régua do previsto. No mês atual, o acumulado vai até o último dia que já tem real lançado.
+- **Três quadros** (clique para trocar o período): **mês atual** (acumulado x previsto no mês), **ritmo de transporte dos últimos 7 dias** (média por dia) e um **mês e ano à escolha** (lista com os meses que estão na planilha; o padrão é o mês anterior).
+- **Gráfico**: todos os dias do mês, com o eixo em m³/dia e a data. Barra clara = previsto; barra cheia = real, dividida em **madeira de chuva** (verde) e **madeira de seca** (amarelo) quando a planilha tem a coluna de tipo de madeira (valores com "chuva" ou "seca"); sem essa coluna, o real fica numa cor só. Em cima de cada barra, o real e o previsto (aparecem quando há espaço; expanda o bloco para ver em todas).
+- **Chuva do dia**: bolinha embaixo de cada data, em escala de azul, com os mm embaixo, para o mês inteiro (o painel busca 62 dias de histórico e 7 de previsão).
+- **Comparação**: um gráfico para cada fazenda da frente (ou cada frente, em "Todas"), um embaixo do outro e na mesma escala.
+- **Previsto × real por dia**: depois da comparação, tabela com a frente e cada fazenda, linhas Previsto, Real e Δ (entre parênteses quando faltou), uma coluna por dia e o total.
 
-A planilha precisa de colunas de **previsto/planejado** e **real**; com **data**, **frente** e **fazenda** o painel mostra tudo acima. Ela é carregada em **Arquivos** ou em **⚙ Configurações** (no topo), ou pela pasta conectada.
+A planilha precisa de colunas de **previsto** e **real**; com **data**, **frente**, **fazenda**, **talhão** e **tipo de madeira** o painel mostra tudo acima. Ela é carregada em **Arquivos** ou **⚙ Configurações**, ou pela pasta conectada.
 
 ## Arquivos (pasta, planilhas e abas)
 
@@ -82,7 +82,7 @@ O navegador lembra a pasta. Em cada visita ele pede uma confirmação (o clique 
 
 Cada talhão é ligado ao shape pelo código do projeto + código do talhão (007-01, 7-01 e 00701 valem igual) ou pelo ID completo (6194007-01). Se a ligação automática falhar, escolha as colunas do shape em "Ligar talhões".
 
-No mapa, os talhões são sempre pintados pelo TPC: **vermelho** abaixo de 30 dias, **amarelo** de 30 a 45 dias, **verde** acima de 45 dias (contorno branco para destacar do satélite). A madeira segura aparece na tabela e ao passar o mouse. Passando o mouse aparecem volume, madeira segura, TPC e datas. A seção **TPC** (recolhida; clique no título para abrir) traz a tabela, que ordena por fazenda, talhão, madeira segura, volume, TPC, última operação ou chuva; o botão **Ver** leva o mapa até o talhão. A última coluna, **Registros na planilha**, diz quantas linhas da planilha de operações foram somadas em cada talhão. **Ampliar mapa** (no canto do mapa) deixa o mapa na largura toda e mais alto; **Reduzir mapa** volta.
+No mapa, a **legenda** fica assim: **TPC** (vermelho abaixo de 30 dias, amarelo de 30 a 45, verde acima de 45), **Transporte** (ícone de grua = **em transporte**: talhão com real lançado na planilha de transporte nos últimos 7 dias e ainda sem CTO; cinza-escuro = **transporte finalizado**, que é o talhão com CTO), **Estradas** e **ND** (sem informação na planilha, branco). O topo não tem mais o seletor "Momento": o mapa e as fazendas mostram a chuva de agora. No mapa, os talhões são sempre pintados pelo TPC: **vermelho** abaixo de 30 dias, **amarelo** de 30 a 45 dias, **verde** acima de 45 dias (contorno branco para destacar do satélite). A madeira segura aparece na tabela e ao passar o mouse. Passando o mouse aparecem volume, madeira segura, TPC e datas. A seção **TPC** (recolhida; clique no título para abrir) traz a tabela, que ordena por fazenda, talhão, madeira segura, volume, TPC, última operação ou chuva; o botão **Ver** leva o mapa até o talhão. A última coluna, **Registros na planilha**, diz quantas linhas da planilha de operações foram somadas em cada talhão. **Ampliar mapa** (no canto do mapa) deixa o mapa na largura toda e mais alto; **Reduzir mapa** volta.
 
 O componente do mapa (Leaflet 1.9.4, licença BSD-2) vem embutido no arquivo; da internet vêm só as imagens do satélite e das ruas (server.arcgisonline.com). Para o mapa continuar leve, os contornos são simplificados ao carregar (tolerância de cerca de 1 metro) e desenhados em canvas.
 

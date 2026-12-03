@@ -889,6 +889,7 @@ button { cursor: pointer; }
 .arq-tab th { text-align: left; font-weight: 600; color: var(--muted); padding: 6px 8px; border-bottom: 1px solid var(--line); background: var(--bg); }
 .arq-tab td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
 .arq-tab td:first-child { font-weight: 600; white-space: nowrap; }
+.arq-tab td:first-child small { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); }
 .arq-tab select { width: 100%; min-width: 180px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--line-2); background: var(--panel); color: var(--ink); font: inherit; }
 .arq-tab .btn { font-size: 12.5px; padding: 5px 10px; white-space: nowrap; }
 .arq-tab .atual { font-size: 12px; color: var(--muted); display: block; }
@@ -3266,7 +3267,13 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var candF = tipos.filter(function (t) { return t.tipo === "fazendas"; }).sort(function (a, b) { return (prefAba("fazendas")(b) - prefAba("fazendas")(a)) || (/fazend/i.test(b.x.f.name) - /fazend/i.test(a.x.f.name)); });
     var candO = tipos.filter(function (t) { return t.tipo === "operacoes"; }).sort(function (a, b) { return (prefAba("operacoes")(b) - prefAba("operacoes")(a)) || (b.x.f.lastModified - a.x.f.lastModified); });
     var candT = tipos.filter(function (t) { return t.tipo === "transporte"; }).sort(function (a, b) { return (prefAba("transporte")(b) - prefAba("transporte")(a)) || (b.x.f.lastModified - a.x.f.lastModified); });
-    var lista = null, ops = null, transp = null;
+    var lista = null, ops = null, transp = null, sit = {};
+    for (var si = 0, sks = ["trHoje", "trFim"]; si < sks.length; si++) {
+      var sk = sks[si], cs = tipos.filter(function (t) { return t.tipo === sk; }).sort(function (a, b) { return (prefAba(sk)(b) - prefAba(sk)(a)) || (b.x.f.lastModified - a.x.f.lastModified); });
+      if (!cs.length) continue;
+      try { var rs = await percorrerPlanilha(cs[0].x.f, [sk], false, cs[0].aba); if (rs) sit[sk] = { nome: cs[0].x.caminho, aba: rs.aba || "", itens: rs.itens, nLinhas: rs.nLinhas, amostra: rs.amostra }; }
+      catch (e) { erros.push(cs[0].x.caminho + ": " + e.message); }
+    }
     if (candT.length) {
       try { var rt = await percorrerPlanilha(candT[0].x.f, ["transporte"], false, candT[0].aba); if (rt) transp = { nome: candT[0].x.caminho, aba: rt.aba, unidade: rt.unidade, linhas: rt.linhas, nLinhas: rt.nLinhas, dims: rt.dims, amostra: rt.amostra }; }
       catch (e) { erros.push(candT[0].x.caminho + ": " + e.message); }
@@ -3291,7 +3298,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     for (var j = 0; j < outros.length; j++) {
       try { feats = feats.concat(await lerArquivosDeArea([outros[j].f], aceitar)); } catch (e) { erros.push(outros[j].caminho + ": " + e.message); }
     }
-    return { mudou: true, lista: lista, feats: feats, ops: ops, transp: transp, erros: erros, nArq: arqs.length };
+    return { mudou: true, lista: lista, feats: feats, ops: ops, transp: transp, sit: sit, erros: erros, nArq: arqs.length };
   }
   function aplicarPasta(r) {
     var partes = [];
@@ -3310,6 +3317,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       usarOperacoes(Object.assign({ campoProj: OPS ? OPS.campoProj : "", campoTalh: OPS ? OPS.campoTalh : "" }, r.ops), true);
       partes.push(r.ops.talhoes.length + " talhões de " + esc(r.ops.nome));
     }
+    Object.keys(r.sit || {}).forEach(function (k) { usarSit(k, r.sit[k], true); partes.push(r.sit[k].itens.length + " talhões de " + NOME_TIPO[k]); });
     var sepP = separarGeometrias(r.feats);
     if (sepP.linhas.length) {
       usarEstradas({ geo: { type: "FeatureCollection", features: sepP.linhas }, nome: "estradas da pasta " + PASTA.handle.name }, true);
@@ -3521,7 +3529,55 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   var COR_COLHIDO = "#3d4340";
   // grua: talhão em transporte agora (tem real na planilha de transporte nos últimos 7 dias e ainda sem CTO)
   var ICO_GRUA = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#f2a900" stroke="#12201a" stroke-width="1.2"/><path d="M6 19.5h7M9 19.5V6.5h9.5M9 6.5l3.2-3M12.2 3.5l6.3 3M18.5 6.5v5.2M16.8 13.4h3.4" fill="none" stroke="#12201a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  // listas "transporte hoje" e "transporte finalizado" (uma aba cada); quando carregadas, são elas que mandam
+  var SIT = { trHoje: null, trFim: null }, SIT_TIPOS = { trHoje: 1, trFim: 1 };
+  function chavesDaLista(L) {
+    var out = {}; if (!L || !OPS) return out;
+    var porId = {}, porNome = {};
+    OPS.talhoes.forEach(function (t) {
+      (t.ids || []).forEach(function (i) { porId[normTxt(i)] = t.chave; });
+      if (t.nomeProj) { porNome[normTxt(t.nomeProj)] = normProj(t.proj); porNome[normTxt(t.nomeProj.replace(/\s-\s*[^-]+$/, ""))] = normProj(t.proj); }
+    });
+    var projDe = function (v) {
+      if (!v) return "";
+      if (/^\d+([.,]0+)?$/.test(v)) return normProj(v);
+      var f = infoFazenda(v); if (f && f.id) return normProj(f.id);
+      return porNome[normTxt(v)] || porNome[normTxt(v.replace(/\s-\s*[^-]+$/, ""))] || normProj(v);
+    };
+    L.itens.forEach(function (x) {
+      var k = x.id && porId[normTxt(x.id)];
+      if (!k && x.tl) { var p = projDe(x.p) || projDe(x.nm), c = p + "|" + normTalh(x.tl); if (OPS.idx[c]) k = c; }
+      if (k) out[k] = 1;
+    });
+    return out;
+  }
+  function aplicarSituacao() {
+    if (!OPS) return;
+    var fim = SIT.trFim ? chavesDaLista(SIT.trFim) : null;
+    OPS.talhoes.forEach(function (t) {
+      if (t.colhidoPlan === undefined) t.colhidoPlan = !!t.colhido;
+      t.colhido = fim ? !!fim[t.chave] : t.colhidoPlan;
+    });
+    ["trHoje", "trFim"].forEach(function (k) { if (SIT[k]) SIT[k].achados = Object.keys(chavesDaLista(SIT[k])).length; });
+  }
+  function usarSit(tipo, dados, guardar) {
+    SIT[tipo] = dados;
+    if (guardar) idbKv("sit_" + tipo, dados ? "put" : "del", dados);
+    aplicarSituacao();
+    if (OPS) { pintarAreas(); desenharGruas(); renderOps(); }
+  }
+  function tirarSit(tipo) { usarSit(tipo, null, true); setMsg("Lista de " + NOME_TIPO[tipo] + " tirada.", "", 4000); }
+  function lerSit(tipo, f, aba) {
+    return percorrerPlanilha(f, [tipo], false, aba).then(function (r) {
+      if (!r) throw new Error("não achei a coluna do talhão");
+      usarSit(tipo, { nome: f.name, aba: r.aba || "", itens: r.itens, nLinhas: r.nLinhas, amostra: r.amostra }, true);
+      var x = SIT[tipo];
+      setMsg(x.itens.length + " talhões de " + NOME_TIPO[tipo] + " lidos de " + esc(f.name) + (OPS ? "; " + x.achados + " achados na planilha de TPC" + (x.achados < x.itens.length ? " (os outros não aparecem no mapa)" : "") : "; carregue a planilha de TPC para ligar aos talhões") + ".", x.achados < x.itens.length ? "warn" : "", 8000);
+    }).catch(function (err) { setMsg("Não foi possível ler a lista de " + NOME_TIPO[tipo] + (aba ? " (aba " + esc(aba) + ")" : "") + ": " + esc(err.message) + ".", "err", 10000); });
+  }
+  function textoGrua() { return SIT.trHoje ? "na lista de transporte de hoje" : "real lançado nos últimos 7 dias"; }
   function talhoesEmTransporte() {
+    if (SIT.trHoje) return chavesDaLista(SIT.trHoje);
     var out = {}; if (!TRANSP || !TRANSP.dims || !TRANSP.dims.talhao) return out;
     var ls = TRANSP.linhas.filter(function (l) { return l.d != null && l.r > 0 && l.tl; });
     if (!ls.length) return out;
@@ -3581,7 +3637,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     return '<div class="tt-sep"></div>' + (t.ms == null ? "" : "Madeira segura: <b>" + fNum(t.ms, 0) + "%</b><br>") +
       "Volume: <b>" + fNum(t.vol, 1) + "</b> (" + t.n + " registro" + (t.n > 1 ? "s" : "") + ")" +
       (areaColhida(f, t) ? "<br><b>Transporte finalizado</b>" + (t.dCto ? " (CTO em " + fData(t.dCto) + ")" : "") :
-        (talhoesEmTransporte()[t.chave] ? "<br><b>Em transporte</b> (real lançado nos últimos 7 dias)" : "") +
+        (talhoesEmTransporte()[t.chave] ? "<br><b>Em transporte</b> (" + textoGrua() + ")" : "") +
         "<br>TPC: <b>" + (tpcDe(t, "max") == null ? "–" : tpcDe(t, "max") + " dias") + "</b>" + (t.tpcCol == null && t.dMin != null && t.dMin !== t.dMax ? " (a mais recente: " + tpcDe(t, "min") + ")" : "") +
         (t.dMin != null ? "<br>Operação: " + fData(t.dMin) + (t.dMax !== t.dMin ? " a " + fData(t.dMax) : "") : ""));
   }
@@ -3607,9 +3663,9 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var lin = AREAS.geo.features.slice(0, 20).map(function (f) { var p = f.properties || {}; return cab.map(function (k) { return p[k] == null ? "" : String(p[k]); }); });
     return { cab: cab, linhas: lin, cols: cols, auto: auto, arquivo: AREAS.nome, nTalhoes: AREAS.geo.features.length };
   }
-  function amostraDe(tipo) { return tipo === "fazendas" ? AMOSTRA_FAZ : tipo === "operacoes" ? (OPS && OPS.amostra) : tipo === "shape" ? amostraShape() : tipo === "transporte" ? (TRANSP && TRANSP.amostra) : null; }
+  function amostraDe(tipo) { return tipo === "fazendas" ? AMOSTRA_FAZ : tipo === "operacoes" ? (OPS && OPS.amostra) : tipo === "shape" ? amostraShape() : tipo === "transporte" ? (TRANSP && TRANSP.amostra) : SIT[tipo] ? SIT[tipo].amostra : null; }
   function abrirConferencia(tipo) {
-    var tipos = ["fazendas", "operacoes", "shape", "transporte"].filter(function (t) { return amostraDe(t); });
+    var tipos = ["fazendas", "operacoes", "shape", "transporte", "trHoje", "trFim"].filter(function (t) { return amostraDe(t); });
     if (!tipos.length) { setMsg("Carregue uma planilha primeiro. Depois dá para conferir as colunas dela aqui.", "", 6000); return; }
     CC.tipo = tipos.indexOf(tipo) >= 0 ? tipo : tipos[0];
     document.getElementById("ccTipos").innerHTML = tipos.map(function (t) { return '<button type="button" data-t="' + t + '">' + NOMES_PLAN[t] + "</button>"; }).join("");
@@ -3690,9 +3746,11 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   function relerTipo(tipo) {
     if (tipo === "shape") { ligarTalhoes(); ligarAreas(); painelAreas(); painelOps(); desenharAreas(); renderOps(); setMsg("Talhões do shape ligados de novo: " + (OPS ? (OPS.ligados || 0) + " com informação da planilha." : "carregue a planilha de TPC."), "", 6000); return; }
     var f = ARQ[tipo], inp = { fazendas: "xlsFile", operacoes: "opsFile", transporte: "trFile" }[tipo];
+    if (!f && !inp) { setMsg("Escolha a planilha de novo em <b>Arquivos</b> para ler com as colunas que você marcou.", "", 8000); abrirArq(); return; }
     if (!f) { setMsg("Escolha a planilha de novo para ler com as colunas que você marcou.", "", 8000); document.getElementById(inp).click(); return; }
     if (tipo === "fazendas") { importarArquivo(f, ARQ_ABA.fazendas); return; }
     if (tipo === "operacoes") { lerOps(f, ARQ_ABA.operacoes); return; }
+    if (SIT_TIPOS[tipo]) { lerSit(tipo, f, ARQ_ABA[tipo]); return; }
     lerTransp(f, ARQ_ABA.transporte);
   }
   document.getElementById("ccTipos").addEventListener("click", function (e) { var b = e.target.closest("button[data-t]"); if (b) { CC.tipo = b.getAttribute("data-t"); desenharConferencia(); } });
@@ -3717,12 +3775,13 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-cc]"); if (b) abrirConferencia(b.getAttribute("data-cc")); });
 
   // ---------- janela Arquivos: pasta ou um arquivo (e uma aba) para cada planilha ----------
-  var ARQSEL = { fazendas: null, operacoes: null, transporte: null }, ARQ_TIPOS = [["fazendas", "Lista de fazendas"], ["operacoes", "Planilha de TPC"], ["transporte", "Ritmo de transporte"]];
-  var NOME_TIPO = { fazendas: "lista de fazendas", operacoes: "TPC", transporte: "transporte" };
+  var ARQSEL = {}, ARQ_TIPOS = [["fazendas", "Lista de fazendas"], ["operacoes", "Planilha de TPC"], ["transporte", "Ritmo de transporte"], ["trHoje", "Transporte hoje<small>talhões com a grua</small>"], ["trFim", "Transporte finalizado<small>talhões já finalizados</small>"]];
+  var NOME_TIPO = { fazendas: "lista de fazendas", operacoes: "TPC", transporte: "ritmo de transporte", trHoje: "transporte hoje", trFim: "transporte finalizado" };
   var arqLinhaEscolhendo = null;
   function atualAtual(tipo) {
     if (tipo === "fazendas") { var n = parseTalhoes(state.text).length; return n ? n + " fazendas" + (AMOSTRA_FAZ && AMOSTRA_FAZ.arquivo ? " de " + AMOSTRA_FAZ.arquivo + (AMOSTRA_FAZ.aba ? " (aba " + AMOSTRA_FAZ.aba + ")" : "") : "") : "nenhuma"; }
     if (tipo === "operacoes") return OPS ? OPS.nome + (OPS.aba ? " (aba " + OPS.aba + ")" : "") : "nenhuma";
+    if (SIT_TIPOS[tipo]) { var x = SIT[tipo]; return x ? x.nome + (x.aba ? " (aba " + x.aba + ")" : "") + ", " + x.itens.length + " talhões" + (OPS ? " (" + (x.achados || 0) + " achados na planilha de TPC)" : "") : "nenhuma"; }
     return TRANSP ? TRANSP.nome + (TRANSP.aba ? " (aba " + TRANSP.aba + ")" : "") : "nenhuma";
   }
   function desenharArq() {
@@ -3730,7 +3789,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       var sel = ARQSEL[t[0]], opts = "";
       if (sel) opts = sel.abas.map(function (a) { return '<option value="' + attr(a.nome) + '"' + (a.nome === sel.aba ? " selected" : "") + ">" + esc(a.nome || "(arquivo .csv)") + (a.tipo ? " — parece " + NOME_TIPO[a.tipo] : " — não reconhecida") + "</option>"; }).join("") + '<option value="\u0000"' + (sel.aba === "\u0000" ? " selected" : "") + ">Não carregar</option>";
       return '<tr data-t="' + t[0] + '"><td>' + t[1] + '</td><td>' + (sel ? "<b>" + esc(sel.file.name) + "</b>" : "") + '<span class="atual">Agora: ' + esc(atualAtual(t[0])) + "</span></td>" +
-        "<td>" + (sel ? '<select aria-label="Aba para ' + attr(t[1]) + '">' + opts + "</select>" : '<span class="src">–</span>') + '</td><td><button type="button" class="btn arq-esc">Escolher arquivo</button></td></tr>';
+        "<td>" + (sel ? '<select aria-label="Aba para ' + attr(t[1].replace(/<small>.*$/, "")) + '">' + opts + "</select>" : '<span class="src">–</span>') + '</td><td><button type="button" class="btn arq-esc">Escolher arquivo</button>' +
+        (SIT_TIPOS[t[0]] && SIT[t[0]] ? ' <button type="button" class="btn arq-tirar" title="Parar de usar esta lista">Tirar</button>' : "") + "</td></tr>";
     }).join("");
     var algum = ARQ_TIPOS.some(function (t) { return ARQSEL[t[0]] && ARQSEL[t[0]].aba !== "\u0000"; });
     document.getElementById("arqCarregar").disabled = !algum;
@@ -3751,6 +3811,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   document.getElementById("arqPasta").onclick = function () { document.getElementById("btnPasta").click(); setTimeout(desenharArq, 1500); };
   document.getElementById("arqPastaLer").onclick = function () { document.getElementById("btnPastaLer").click(); setTimeout(desenharArq, 1500); };
   document.getElementById("arqCorpo").addEventListener("click", function (e) {
+    var tir = e.target.closest(".arq-tirar"); if (tir) { tirarSit(tir.closest("tr").getAttribute("data-t")); desenharArq(); return; }
     var b = e.target.closest(".arq-esc"); if (!b) return;
     arqLinhaEscolhendo = b.closest("tr").getAttribute("data-t"); document.getElementById("arqFile").click();
   });
@@ -3777,11 +3838,11 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     fila.forEach(function (tipo) { state.abas[tipo] = ARQSEL[tipo].aba; }); save();
     fecharArq();
     // uma de cada vez: lista de fazendas primeiro (as outras dependem dela)
-    var ordem = ["fazendas", "operacoes", "transporte"].filter(function (t) { return fila.indexOf(t) >= 0; }), i = 0;
+    var ordem = ["fazendas", "operacoes", "transporte", "trHoje", "trFim"].filter(function (t) { return fila.indexOf(t) >= 0; }), i = 0;
     (function proxima() {
-      if (i >= ordem.length) { ARQSEL = { fazendas: null, operacoes: null, transporte: null }; return; }
+      if (i >= ordem.length) { ARQSEL = {}; return; }
       var tipo = ordem[i++], sel = ARQSEL[tipo], aba = sel.aba || undefined;
-      var p = tipo === "fazendas" ? Promise.resolve(importarArquivo(sel.file, aba)) : tipo === "operacoes" ? lerOps(sel.file, aba) : lerTransp(sel.file, aba);
+      var p = tipo === "fazendas" ? Promise.resolve(importarArquivo(sel.file, aba)) : tipo === "operacoes" ? lerOps(sel.file, aba) : SIT_TIPOS[tipo] ? lerSit(tipo, sel.file, aba) : lerTransp(sel.file, aba);
       Promise.resolve(p).then(function () { setTimeout(proxima, 400); });
     })();
   });
@@ -3943,7 +4004,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         "<td class='num'>" + esc(t.talhao) + "</td>" +
         (!temMs ? "" : "<td><span class='msbar'><i style='width:" + Math.max(0, Math.min(100, t.ms || 0)) + "%;background:" + msC + "'></i></span><span class='num'>" + (t.ms == null ? "–" : fNum(t.ms, 0) + "%") + "</span></td>") +
         "<td class='num c'>" + fNum(t.vol, 1) + "</td>" +
-        "<td>" + (x.colhido ? "<span class='tpcchip colhido' style='background:" + cor("colhido").c + ";color:" + (corClara(cor("colhido").c) ? "#12201a" : "#fff") + "'>Transporte finalizado</span>" : "<span class='tpcchip' style='background:" + (tpcC === "#2e9e44" ? "#1f7a33" : tpcC) + (x.tpc != null ? ";border-color:transparent" + (corClara(tpcC) ? "" : ";color:#fff") : "") + "'>" + (x.tpc == null ? "–" : x.tpc) + "</span>") + (emTr ? '<span class="tag-tr" title="Em transporte (real lançado nos últimos 7 dias)">' + ICO_GRUA + "em transporte</span>" : "") + "</td>" +
+        "<td>" + (x.colhido ? "<span class='tpcchip colhido' style='background:" + cor("colhido").c + ";color:" + (corClara(cor("colhido").c) ? "#12201a" : "#fff") + "'>Transporte finalizado</span>" : "<span class='tpcchip' style='background:" + (tpcC === "#2e9e44" ? "#1f7a33" : tpcC) + (x.tpc != null ? ";border-color:transparent" + (corClara(tpcC) ? "" : ";color:#fff") : "") + "'>" + (x.tpc == null ? "–" : x.tpc) + "</span>") + (emTr ? '<span class="tag-tr" title="Em transporte (' + textoGrua() + ')">' + ICO_GRUA + "em transporte</span>" : "") + "</td>" +
         "<td class='num'>" + fData(t.dMax) + (t.dMin != null && t.dMin !== t.dMax ? "<br><span class='src'>desde " + fData(t.dMin) + "</span>" : "") + "</td>" +
         "<td>" + (st ? '<span class="dc ' + st + ' mini">' + LABEL[st] + "</span>" : "<span class='src'>–</span>") + "</td>" +
         "<td>" + (x.mapa ? '<button type="button" class="btn ver">Ver</button>' : "<span class='src'>sem área</span>") + "</td>" +
@@ -3986,6 +4047,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   function usarOperacoes(dados, guardar) {
     OPS = { nome: dados.nome, aba: dados.aba || "", talhoes: dados.talhoes, nLinhas: dados.nLinhas || null, rotuloData: dados.rotuloData || "", amostra: dados.amostra || null, idx: {}, ligados: 0, campoProj: dados.campoProj || "", campoTalh: dados.campoTalh || "" };
     OPS.talhoes.forEach(function (t) { OPS.idx[t.chave] = t; });
+    aplicarSituacao();
     if (state.corAreas !== "tpc" && guardar) state.corAreas = "tpc";
     ligarTalhoes(); pintarModoCor(); pintarAreas(); desenharGruas(); painelOps(); renderOps();
     if (guardar) { save(); idbKv("operacoes", "put", opsParaGuardar()); }
@@ -4181,7 +4243,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     shape: [["projeto", "Código do projeto (fazenda)", 1], ["talhao", "Número do talhão", 1], ["id", "ID completo do talhão (se tiver)"]],
     transporte: [["previsto", "Previsto", 1], ["real", "Real", 1], ["data", "Data"], ["frente", "Frente"], ["fazenda", "Fazenda / projeto"], ["talhao", "Talhão"], ["operacao", "Operação"], ["madeira", "Tipo de madeira (chuva / seca)"]]
   };
-  var NOMES_PLAN = { fazendas: "Lista de fazendas", operacoes: "Planilha de TPC", shape: "Shape dos talhões", transporte: "Planilha de transporte" };
+  CAMPOS.trHoje = CAMPOS.trFim = [["projeto", "Código do projeto (fazenda)"], ["talhao", "Talhão"], ["id", "ID completo do talhão"], ["nomeProj", "Nome do projeto / fazenda"]];
+  var NOMES_PLAN = { fazendas: "Lista de fazendas", operacoes: "Planilha de TPC", shape: "Shape dos talhões", transporte: "Planilha de transporte", trHoje: "Transporte hoje", trFim: "Transporte finalizado" };
   // aplica as colunas escolhidas na conferência (guardadas pelo nome do cabeçalho); o resto fica automático
   function mapear(tipo, cab, auto) {
     var esc = (state.colunas && state.colunas[tipo]) || {}, cols = {};
@@ -4256,7 +4319,35 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       }
     };
   }
-  var LEITORES = { fazendas: leitorFazendas, operacoes: leitorOperacoes, transporte: leitorTransporte };
+  // lista de talhões (aba "transporte hoje" = grua; aba "transporte finalizado"): só projeto/fazenda + talhão (ou o ID do talhão)
+  function leitorLista(tipo) {
+    return function (cab) {
+      var M = mapear(tipo, cab, { projeto: acharCol(cab, [/^id.?proj/, /^cd.?proj/, /^cod.*proj/, /^projeto/, /^id.?faz/, /^cod.*faz/, /projeto/, /fazenda/]),
+        talhao: acharCol(cab, [/^cd.?talh/, /^cod.*talh/, /^talh/, /talh/]), id: acharCol(cab, [/^id$/, /^id.?talh/]), nomeProj: acharCol(cab, [/^nom.?proj/, /^nome.?proj/, /^nome.?faz/, /^nom.?faz/]) }), C = M.cols;
+      if (C.talhao < 0 && C.id < 0) return null;
+      if (acharCol(cab, [/previst/, /planej/]) >= 0 && acharCol(cab, [/^real/, /realiz/]) >= 0) return null; // é a planilha do ritmo
+      var itens = {}, n = 0;
+      return {
+        tipo: tipo, mapa: M,
+        linha: function (l) {
+          var tl = C.talhao >= 0 ? String(l[C.talhao] == null ? "" : l[C.talhao]).trim() : "", id = C.id >= 0 ? String(l[C.id] == null ? "" : l[C.id]).trim() : "";
+          if (!tl && !id) return;
+          var p = C.projeto >= 0 ? String(l[C.projeto] == null ? "" : l[C.projeto]).trim() : "", nm = C.nomeProj >= 0 ? String(l[C.nomeProj] == null ? "" : l[C.nomeProj]).trim() : "";
+          n++; itens[p + "|" + nm + "|" + tl + "|" + id] = { p: p, nm: nm, tl: tl, id: id };
+        },
+        resultado: function () { var ls = Object.keys(itens).map(function (k) { return itens[k]; }); return ls.length ? { itens: ls, nLinhas: n } : null; }
+      };
+    };
+  }
+  var LEITORES = { fazendas: leitorFazendas, operacoes: leitorOperacoes, transporte: leitorTransporte, trHoje: leitorLista("trHoje"), trFim: leitorLista("trFim") };
+  // pelo nome da aba (ou do arquivo .csv): qual lista é
+  var RE_ABA_FIM = /final|conclu|encerr|termin/, RE_ABA_HOJE = /hoje|andamento|atual|em.?transp|carreg|grua/;
+  function tiposPorNome(nome) {
+    var n = normTxt(nome), base = ["fazendas", "transporte", "operacoes"];
+    if (RE_ABA_FIM.test(n)) return ["trFim"].concat(base);
+    if (RE_ABA_HOJE.test(n)) return ["trHoje"].concat(base);
+    return base; // aba sem esses nomes não vira lista sozinha (dá para escolher a aba na janela Arquivos)
+  }
   // procura o cabeçalho nas 15 primeiras linhas e passa o resto para o leitor certo
   function novoPercurso(tipos, soCabecalho) {
     var vistas = 0, leitor = null, cabBruto = null, amostra = [];
@@ -4283,12 +4374,12 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   var ARQ = {}, ARQ_ABA = {};
   // o que tem em cada aba de uma planilha (lista de fazendas, TPC, transporte ou nada)
   async function detectarAbas(file) {
-    if (/\.(csv|txt)$/i.test(file.name)) { var c = await percorrerCsv(file, ["fazendas", "transporte", "operacoes"], true); return [{ nome: "", tipo: c ? c.tipo : null }]; }
+    if (/\.(csv|txt)$/i.test(file.name)) { var c = await percorrerCsv(file, tiposPorNome(file.name), true); return [{ nome: "", tipo: c ? c.tipo : null }]; }
     var z = abrirZip(await file.arrayBuffer()), textos = await textosEmFluxo(z), abas = await abasDoLivro(z), out = [];
     for (var a = 0; a < abas.length; a++) {
       var f = fluxoDeTexto(z, abas[a].caminho), tipo = null;
       if (f) {
-        var perc = novoPercurso(["fazendas", "transporte", "operacoes"], true);
+        var perc = novoPercurso(tiposPorNome(abas[a].nome), true);
         await emBlocos(f, "</row>", function (bloco) { var ls = linhasDaAbaTexto(bloco, textos); for (var i = 0; i < ls.length; i++) if (perc.linha(ls[i]) === false) return false; });
         var r = perc.fim(); tipo = r ? r.tipo : null;
       }
@@ -4763,6 +4854,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   pintarModoCor(); listaCores(); painelEstiloEstradas(); aplicarMapaGrande(); aplicarTrWide(); painelOps(); aplicarCfgMapa(); painelEstradas(); renderTransporte();
   idbKv("transporte", "get").then(function (d) { if (d && d.linhas) usarTransporte(d, false); });
   idbKv("amostraFaz", "get").then(function (d) { if (d && d.cab) AMOSTRA_FAZ = d; });
+  ["trHoje", "trFim"].forEach(function (k) { idbKv("sit_" + k, "get").then(function (d) { if (d && d.itens) usarSit(k, d, false); }); });
   (state.cfgEst ? Promise.resolve(state.cfgEst).then(function (d) { idbKv("estradas", "put", d); return d; }) : idbKv("estradas", "get")).then(function (d) {
     if (d && d.geo) usarEstradas(d, false);
   });

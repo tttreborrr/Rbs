@@ -86,6 +86,17 @@ No mapa, a **legenda** fica assim: **TPC** (vermelho abaixo de 30 dias, amarelo 
 
 O componente do mapa (Leaflet 1.9.4, licença BSD-2) vem embutido no arquivo; da internet vêm só as imagens do satélite e das ruas (server.arcgisonline.com). Para o mapa continuar leve, os contornos são simplificados ao carregar (tolerância de cerca de 1 metro) e desenhados em canvas.
 
+## Transporte hoje e transporte finalizado
+
+Uma planilha à parte (pode ser um arquivo só com duas abas), carregada em **Arquivos**:
+
+- Aba **Transporte hoje**: os talhões em transporte agora. Eles ganham a **grua** no mapa e na tabela de TPC.
+- Aba **Transporte finalizado**: os talhões com o transporte terminado. Ficam como **Transporte finalizado** (cinza-escuro no mapa, sem TPC).
+
+Cada aba só precisa do projeto (código, como `id_projeto`, ou o nome da fazenda) e do talhão (`cd_talhao`), ou do ID completo do talhão. O painel reconhece as abas pelo nome ("hoje", "em transporte", "grua" / "finalizado", "concluído"); se o nome for outro, escolha a aba na janela. As colunas podem ser conferidas em **Conferir colunas**.
+
+Enquanto a lista estiver carregada, é ela que manda: a grua deixa de vir da planilha de ritmo (real dos últimos 7 dias) e o "transporte finalizado" deixa de vir do CTO da planilha de TPC. O botão **Tirar** na janela Arquivos volta ao jeito anterior. Talhão da lista que não está na planilha de TPC não aparece no mapa (a janela mostra quantos foram achados).
+
 ## Planilha de TPC (formato da empresa)
 
 O painel lê a planilha com as colunas `ID-Talhão`, `id_projeto`, `cd_talhao`, `nom_projeto`, `data_cto`, `flag_cto`, `Volume_Total` e `TPC_Ponderado`:

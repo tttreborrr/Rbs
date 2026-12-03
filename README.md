@@ -93,7 +93,7 @@ Uma planilha à parte (pode ser um arquivo só com duas abas), carregada em **Ar
 - Aba **Transporte hoje**: os talhões em transporte agora. Eles ganham a **grua** no mapa e na tabela de TPC.
 - Aba **Transporte finalizado**: os talhões com o transporte terminado. Ficam como **Transporte finalizado** (cinza-escuro no mapa, sem TPC).
 
-Na aba de transporte finalizado podem vir as colunas `data_operacao` e `data_cto`: com a coluna de CTO, o talhão só fica finalizado quando **todas as linhas dele têm a data do CTO** (até hoje); linha sem CTO quer dizer que ainda falta transporte. Na aba de hoje, talhão que já tem CTO em todas as linhas não ganha a grua.
+Na aba de transporte finalizado podem vir as colunas `data_operacao` e `data_cto`: com a coluna de CTO, o talhão só fica finalizado quando **todas as linhas dele têm a data do CTO** (até hoje); linha sem CTO quer dizer que ainda falta transporte. Talhão que está na aba de hoje **sempre** ganha a grua e nunca fica finalizado, mesmo que as viagens anteriores já tenham CTO (um talhão pode ser trabalhado por meses). Só fica finalizado quando todas as operações têm CTO e ele não está mais na aba de hoje. Passando o mouse no talhão aparece quantas viagens têm CTO.
 
 Cada aba só precisa do projeto (código, como `id_projeto`, ou o nome da fazenda) e do talhão (`cd_talhao`), ou do ID completo do talhão. O painel reconhece as abas pelo nome ("hoje", "em transporte", "grua" / "finalizado", "concluído"); se o nome for outro, escolha a aba na janela. As colunas podem ser conferidas em **Conferir colunas**.
 

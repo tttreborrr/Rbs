@@ -3557,13 +3557,16 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   }
   function aplicarSituacao() {
     if (!OPS) return;
-    var fim = SIT.trFim ? chavesDaLista(SIT.trFim) : null;
+    // finalizado: todas as viagens com CTO e o talhão fora da lista de hoje (talhão com transporte hoje sempre tem a grua)
+    var fim = SIT.trFim ? chavesDaLista(SIT.trFim) : null, hoje = SIT.trHoje ? chavesDaLista(SIT.trHoje) : null, todas = SIT.trFim ? chavesDaLista(SIT.trFim, true) : {};
     OPS.talhoes.forEach(function (t) {
       if (t.colhidoPlan === undefined) { t.colhidoPlan = !!t.colhido; t.dCtoPlan = t.dCto || null; }
-      t.colhido = fim ? !!fim[t.chave] : t.colhidoPlan;
+      t.viagens = todas[t.chave] || null;
+      t.colhido = (fim ? !!fim[t.chave] : t.colhidoPlan) && !(hoje && hoje[t.chave]);
       t.dCto = fim ? (fim[t.chave] && fim[t.chave].cto) || null : t.dCtoPlan;
     });
     ["trHoje", "trFim"].forEach(function (k) { if (SIT[k]) { SIT[k].tipo = k; SIT[k].achados = Object.keys(chavesDaLista(SIT[k], true)).length; SIT[k].valendo = Object.keys(chavesDaLista(SIT[k])).length; } });
+    if (SIT.trFim) SIT.trFim.valendo = OPS.talhoes.filter(function (t) { return fim[t.chave] && t.colhido; }).length; // sem os que têm transporte hoje
   }
   function usarSit(tipo, dados, guardar) {
     SIT[tipo] = dados;
@@ -3643,6 +3646,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       "Volume: <b>" + fNum(t.vol, 1) + "</b> (" + t.n + " registro" + (t.n > 1 ? "s" : "") + ")" +
       (areaColhida(f, t) ? "<br><b>Transporte finalizado</b>" + (t.dCto ? " (CTO em " + fData(t.dCto) + ")" : "") :
         (talhoesEmTransporte()[t.chave] ? "<br><b>Em transporte</b> (" + textoGrua() + ")" : "") +
+        (t.viagens && SIT.trFim && SIT.trFim.temCto ? "<br>Transporte: " + t.viagens.nCto + " de " + t.viagens.n + " com CTO" + (t.viagens.d ? " (última operação " + fData(t.viagens.d) + ")" : "") : "") +
         "<br>TPC: <b>" + (tpcDe(t, "max") == null ? "–" : tpcDe(t, "max") + " dias") + "</b>" + (t.tpcCol == null && t.dMin != null && t.dMin !== t.dMax ? " (a mais recente: " + tpcDe(t, "min") + ")" : "") +
         (t.dMin != null ? "<br>Operação: " + fData(t.dMin) + (t.dMax !== t.dMin ? " a " + fData(t.dMax) : "") : ""));
   }
@@ -4330,7 +4334,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     return function (cab) {
       var M = mapear(tipo, cab, { projeto: acharCol(cab, [/^id.?proj/, /^cd.?proj/, /^cod.*proj/, /^projeto/, /^id.?faz/, /^cod.*faz/, /projeto/, /fazenda/]),
         talhao: acharCol(cab, [/^cd.?talh/, /^cod.*talh/, /^talh/, /talh/]), id: acharCol(cab, [/^id$/, /^id.?talh/]), nomeProj: acharCol(cab, [/^nom.?proj/, /^nome.?proj/, /^nome.?faz/, /^nom.?faz/]),
-        data: acharCol(cab, [/data.?oper/, /^dt.?oper/, /^data$/, /^dia$/]), cto: acharCol(cab, [/data.?cto/, /^dt.?cto/, /cto/]) }), C = M.cols;
+        data: acharCol(cab, [/data.?oper/, /^dt.?oper/, /^data$/, /^dia$/, /hoje/]), cto: acharCol(cab, [/data.?cto/, /^dt.?cto/, /cto/]) }), C = M.cols;
       if (C.talhao < 0 && C.id < 0) return null;
       var hojeL = new Date(); hojeL.setHours(23, 59, 59, 0);
       if (acharCol(cab, [/previst/, /planej/]) >= 0 && acharCol(cab, [/^real/, /realiz/]) >= 0) return null; // é a planilha do ritmo

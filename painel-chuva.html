@@ -4427,7 +4427,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     };
   }
   var COR_RITMO = { bom: "#2e9e44", atencao: "#f2c230", ruim: "#d93a2b" };
-  var COR_MAD = { chuva: "#2e9e44", seca: "#f2c230", real: "#1d5a3a" }; // barras do real: madeira de chuva, de seca, ou real sem tipo
+  var COR_MAD = { chuva: "#1f5c2e", seca: "#8a5a2b", real: "#5d6a62", sem: "#b7bfb9" }; // real: madeira segura (chuva) verde-escuro, de seca marrom; sem divisão, cinza
   function ritmo(p, r) { var pct = p > 0 ? r / p * 100 : null; return { pct: pct, st: pct == null ? null : pct >= 100 ? "bom" : pct >= 90 ? "atencao" : "ruim" }; }
   function fPct(v) { return fNum(v < 100 ? Math.floor(v) : Math.round(v), 0); }
   function chipRitmo(p, r) {
@@ -4571,8 +4571,28 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var dias = diasEntre(P.ini, P.fim);
     // ---- grupos: a frente (ou cada frente, com "Todas") e as fazendas dela
     var temFz = !!dims.fazenda;
-    var temMad = !!dims.madeira;
-    function idx(ls) { var o = {}; ls.forEach(function (l) { if (l.d == null) return; var k = isoDia(l.d), x = o[k] || (o[k] = { p: 0, r: 0, rc: 0, rs: 0 }); x.p += l.p; x.r += l.r; if (l.md === "chuva") x.rc += l.r; else if (l.md === "seca") x.rs += l.r; }); return o; }
+    var msTal = {}, msProj = {}, estimado = false;
+    if (OPS) {
+      var acc = {};
+      OPS.talhoes.forEach(function (t) {
+        if (t.ms == null) return;
+        msTal[t.chave] = t.ms;
+        var pj = normProj(t.proj), a = acc[pj] || (acc[pj] = { w: 0, v: 0, n: 0, s: 0 }); a.n++; a.s += t.ms; if (t.vol > 0) { a.w += t.vol * t.ms; a.v += t.vol; }
+      });
+      Object.keys(acc).forEach(function (pj) { var a = acc[pj]; msProj[pj] = a.v > 0 ? a.w / a.v : a.s / a.n; });
+    }
+    function projDe(l) { var pj = String(l.fz || "").trim(); if (pj && !/^\d+$/.test(pj)) { var f = infoFazenda(pj); if (f && f.id) pj = f.id; } return normProj(pj); }
+    // quanto do real é madeira segura (chuva) e quanto é madeira de seca
+    function partesMad(l) {
+      if (l.md === "chuva") return [l.r, 0];
+      if (l.md === "seca") return [0, l.r];
+      if (!l.r) return [0, 0];
+      var pj = projDe(l), ms = l.tl && msTal[pj + "|" + normTalh(l.tl)] != null ? msTal[pj + "|" + normTalh(l.tl)] : msProj[pj];
+      if (ms == null) return [0, 0];
+      estimado = true; ms = Math.max(0, Math.min(100, ms)) / 100;
+      return [l.r * ms, l.r * (1 - ms)];
+    }
+    function idx(ls) { var o = {}; ls.forEach(function (l) { if (l.d == null) return; var k = isoDia(l.d), x = o[k] || (o[k] = { p: 0, r: 0, rc: 0, rs: 0 }); x.p += l.p; x.r += l.r; var pm = partesMad(l); x.rc += pm[0]; x.rs += pm[1]; }); return o; }
     function diaDe(I, d, faz) { var x = I[isoDia(d)] || { p: 0, r: 0, rc: 0, rs: 0 }; return { d: d, p: x.p, r: x.r, rc: x.rc, rs: x.rs, tem: !!I[isoDia(d)], chuva: faz.length ? chuvaNoDia(faz, d) : null }; }
     var porFrente = {}, porFaz = {};
     linhas.forEach(function (l) {
@@ -4601,6 +4621,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     total.dias = dias.map(function (d) { return diaDe(total.idx, d, total.faz); });
     total.bruto = Math.max(1, Math.max.apply(null, total.dias.map(function (x) { return Math.max(x.p, x.r); })));
     html += '<div class="tr-graf-t"><b>' + esc(total.nome) + '</b> <span class="tr-graf-m">' + P.nome + "</span></div>";
+    var temMad = !!dims.madeira || estimado;
     html += svgDias(total.dias, escalaDe(total.bruto), 210, total.nome, true);
     html += legendaTr(total.faz.length > 1);
     // ---- comparação automática: cada fazenda da frente (ou cada frente, com "Todas"), um embaixo do outro, mesma escala
@@ -4640,14 +4661,15 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     function legendaTr(media) {
       var grad = [0, 2, state.params.lo, 8, 15, 30].map(function (v) { return corChuva(v); }).join(",");
       return '<div class="tr-leg"><span class="tr-leg-t">Legenda:</span><span><i style="background:var(--dry);border:1px solid var(--line-2)"></i>Previsto</span>' +
-        (temMad ? '<span><i style="background:' + COR_MAD.chuva + '"></i>Madeira de chuva</span><span><i style="background:' + COR_MAD.seca + '"></i>Madeira de seca</span>' : '<span><i style="background:' + COR_MAD.real + '"></i>Real</span>') + "</div>" +
+        (temMad ? '<span><i style="background:' + COR_MAD.chuva + '"></i>Madeira segura (chuva)</span><span><i style="background:' + COR_MAD.seca + '"></i>Madeira de seca</span>' +
+          (estimado && !dims.madeira ? '<span class="src">dividido pelo % de madeira segura de cada talhão na planilha de TPC</span>' : "") : '<span><i style="background:' + COR_MAD.real + '"></i>Real</span>') + "</div>" +
         '<div class="tr-leg"><span class="tr-leg-t">Chuva no dia' + (media ? " (média das fazendas)" : "") + ':</span><span class="tr-grad"><span>0 mm</span><i style="background:linear-gradient(90deg,' + grad + ')"></i><span>&gt; 30 mm</span></span></div>';
     }
     // gráfico de barras por dia: planejado (barra clara), real (barra cheia, cor pela aderência), valores em cima, chuva embaixo
     function svgDias(ds, max, Hbase, rotulo, grande) {
       var temChuva = ds.some(function (x) { return x.chuva; });
       var W = Math.max(320, Math.round(corpo.clientWidth || 900)), L = 62, R = 10, T = 34, B = temChuva ? 62 : 34, H = Hbase + (temChuva ? 28 : 0);
-      var cw = (W - L - R) / ds.length, bw = Math.min(30, cw * .64), Y = function (v) { return T + (H - T - B) * (1 - v / max); };
+      var cw = (W - L - R) / ds.length, bw = Math.min(48, cw * .64), Y = function (v) { return T + (H - T - B) * (1 - v / max); };
       var mostrar = cw >= 22, cheio = cw >= 40, fs = cw >= 34 ? 11 : 9.5;
       var num = function (v) { return cheio || v < 1000 ? fNum(v, 0) : fNum(v / 1000, 1) + "k"; };
       var svg = '<svg class="tr-graf" viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + attr("Transporte real e previsto por dia: " + rotulo) + '">';
@@ -4661,12 +4683,12 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
           if (temMad && (x.rc > 0 || x.rs > 0)) {
             // madeira de chuva embaixo, madeira de seca em cima (o resto sem tipo fica na cor do real)
             var outro = Math.max(0, x.r - x.rc - x.rs), base = 0;
-            [[x.rc, COR_MAD.chuva], [x.rs, COR_MAD.seca], [outro, COR_MAD.real]].forEach(function (pt) {
-              if (pt[0] <= 0) return;
-              svg += '<rect x="' + (cx - bw * .3) + '" y="' + Y(base + pt[0]) + '" width="' + bw * .6 + '" height="' + (Y(base) - Y(base + pt[0])) + '" fill="' + pt[1] + '"/>';
+            [[x.rc, COR_MAD.chuva], [x.rs, COR_MAD.seca], [outro, COR_MAD.sem]].forEach(function (pt) {
+              if (pt[0] <= 0.5) return;
+              svg += '<rect x="' + (cx - bw * .39) + '" y="' + Y(base + pt[0]) + '" width="' + bw * .78 + '" height="' + (Y(base) - Y(base + pt[0])) + '" fill="' + pt[1] + '" stroke="var(--panel)" stroke-width=".6"/>';
               base += pt[0];
             });
-          } else svg += '<rect x="' + (cx - bw * .3) + '" y="' + Y(x.r) + '" width="' + bw * .6 + '" height="' + (Y(0) - Y(x.r)) + '" rx="2" fill="' + COR_MAD.real + '"/>';
+          } else svg += '<rect x="' + (cx - bw * .39) + '" y="' + Y(x.r) + '" width="' + bw * .78 + '" height="' + (Y(0) - Y(x.r)) + '" rx="2" fill="' + COR_MAD.real + '"/>';
         }
         if (mostrar && (x.p > 0 || x.r > 0)) {
           var topo = Y(Math.max(x.p, x.r)) - 4;
@@ -4680,7 +4702,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
           svg += '<circle class="tr-chuva" cx="' + cx + '" cy="' + (Y(0) + 27) + '" r="' + (grande ? 6 : 5) + '" fill="' + corChuva(mm) + '"/>' +
             (mostrar || mm >= state.params.lo ? '<text class="mm' + (mm >= state.params.lo ? " forte" : "") + '" x="' + cx + '" y="' + (Y(0) + 44) + '" text-anchor="middle">' + (mm < 0.05 ? "0" : f1(mm)) + "</text>" : "");
         } else if (temChuva && !fut) svg += '<circle class="tr-chuva nd" cx="' + cx + '" cy="' + (Y(0) + 27) + '" r="4"/>';
-        svg += '<rect x="' + (L + cw * j) + '" y="' + T + '" width="' + cw + '" height="' + (H - T) + '" fill="transparent" data-tip="' + attr("<b>" + esc(rotulo) + "</b><br><b>" + fData(x.d) + "</b><br>Previsto: " + fNum(x.p, 0) + u + (fut && !(x.r > 0) ? "<br>Real: ainda não lançado" : "<br>Real: " + fNum(x.r, 0) + u + (temMad && (x.rc || x.rs) ? "<br>Madeira de chuva: " + fNum(x.rc, 0) + u + "<br>Madeira de seca: " + fNum(x.rs, 0) + u : "") + (x.p > 0 ? "<br>" + fPct(x.r / x.p * 100) + "% do previsto" : "")) + (temChuva ? '<div style="border-top:1px solid rgba(255,255,255,.25);margin:5px 0"></div>' + textoChuvaDia(x.chuva) : "")) + '"/>';
+        svg += '<rect x="' + (L + cw * j) + '" y="' + T + '" width="' + cw + '" height="' + (H - T) + '" fill="transparent" data-tip="' + attr("<b>" + esc(rotulo) + "</b><br><b>" + fData(x.d) + "</b><br>Previsto: " + fNum(x.p, 0) + u + (fut && !(x.r > 0) ? "<br>Real: ainda não lançado" : "<br>Real: " + fNum(x.r, 0) + u + (temMad && (x.rc || x.rs) ? "<br>Madeira segura (chuva): " + fNum(x.rc, 0) + u + " (" + fNum(x.rc / x.r * 100, 0) + "%)<br>Madeira de seca: " + fNum(x.rs, 0) + u + " (" + fNum(x.rs / x.r * 100, 0) + "%)" + (estimado && !dims.madeira ? "<br><i>dividido pelo % de madeira segura do talhão</i>" : "") : "") + (x.p > 0 ? "<br>" + fPct(x.r / x.p * 100) + "% do previsto" : "")) + (temChuva ? '<div style="border-top:1px solid rgba(255,255,255,.25);margin:5px 0"></div>' + textoChuvaDia(x.chuva) : "")) + '"/>';
       });
       return svg + "</svg>";
     }

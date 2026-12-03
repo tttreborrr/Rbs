@@ -93,6 +93,8 @@ Uma planilha à parte (pode ser um arquivo só com duas abas), carregada em **Ar
 - Aba **Transporte hoje**: os talhões em transporte agora. Eles ganham a **grua** no mapa e na tabela de TPC.
 - Aba **Transporte finalizado**: os talhões com o transporte terminado. Ficam como **Transporte finalizado** (cinza-escuro no mapa, sem TPC).
 
+Na aba de transporte finalizado podem vir as colunas `data_operacao` e `data_cto`: com a coluna de CTO, o talhão só fica finalizado quando **todas as linhas dele têm a data do CTO** (até hoje); linha sem CTO quer dizer que ainda falta transporte. Na aba de hoje, talhão que já tem CTO em todas as linhas não ganha a grua.
+
 Cada aba só precisa do projeto (código, como `id_projeto`, ou o nome da fazenda) e do talhão (`cd_talhao`), ou do ID completo do talhão. O painel reconhece as abas pelo nome ("hoje", "em transporte", "grua" / "finalizado", "concluído"); se o nome for outro, escolha a aba na janela. As colunas podem ser conferidas em **Conferir colunas**.
 
 Enquanto a lista estiver carregada, é ela que manda: a grua deixa de vir da planilha de ritmo (real dos últimos 7 dias) e o "transporte finalizado" deixa de vir do CTO da planilha de TPC. O botão **Tirar** na janela Arquivos volta ao jeito anterior. Talhão da lista que não está na planilha de TPC não aparece no mapa (a janela mostra quantos foram achados).

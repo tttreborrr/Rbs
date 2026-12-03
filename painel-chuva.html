@@ -937,6 +937,8 @@ button { cursor: pointer; }
 .pk-gota svg { width: 18px; height: 18px; }
 .pk-op input[type=range] { flex: 1; accent-color: var(--brand); }
 .pk-op output { min-width: 38px; text-align: right; font-weight: 600; }
+.pk-hach .seg { display: inline-flex; flex: 1; }
+.pk-hach .seg button { flex: 1; font-size: 12.5px; padding: 5px 6px; }
 .pk-cores { display: grid; gap: 6px; }
 #pkPre { display: flex; flex-wrap: wrap; gap: 6px; }
 #pkPre button { width: 24px; height: 24px; border-radius: 50%; border: 1px solid rgba(0,0,0,.18); cursor: pointer; padding: 0; }
@@ -1649,6 +1651,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     <button type="button" class="pk-gota" id="pkGota" title="Pegar uma cor da tela" aria-label="Pegar uma cor da tela"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13.6 2.6a2 2 0 0 1 2.8 2.8l-1.6 1.6.7.7-1.4 1.4-.7-.7-6.3 6.3-3 .7.7-3 6.3-6.3-.7-.7 1.4-1.4.7.7z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
   </div>
   <label class="pk-linha pk-op" for="pkA"><span class="pk-rot">Opacidade</span><input type="range" id="pkA" min="0" max="100" step="5"><output id="pkAv"></output></label>
+  <div class="pk-linha pk-hach" id="pkHachBox"><span class="pk-rot">Preenchimento</span><span class="seg" id="pkHach"><button type="button" data-h="">Lisa</button><button type="button" data-h="listras">Hachura</button><button type="button" data-h="arvores">Árvores</button></span></div>
   <div class="pk-cores"><span class="pk-rot">Cores do mapa</span><div id="pkPre"></div></div>
   <div class="pk-pe"><button type="button" class="btn" id="pkPadrao">Cor padrão</button><span class="pk-amostra"><i id="pkAm"></i></span></div>
 </div>
@@ -1710,7 +1713,9 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     state.sort = (s && s.sort) || "rain";
     state.modelSel = (s && s.modelSel) || "ecmwf";
     state.areaOp = s && s.areaOpV2 != null ? s.areaOpV2 : 1;
-    state.cfgMapa = !!(s && s.cfgMapa); state.secAbertas = (s && s.secAbertas) || {}; state.trWide = !!(s && s.trWide); state.cores = (s && s.cores) || {}; state.abas = (s && s.abas) || {}; state.estilo = Object.assign({ w: 3.5, listrada: false, listra: 12 }, (s && s.estilo) || {}); state.colunas = (s && s.colunas) || {}; state.mapWide = !!(s && s.mapWide); state.areasSo = true; // sempre abre marcada state.pastaAssin = (s && s.pastaAssin) || ""; state.fusoSemPrj = (s && s.fusoSemPrj) || ""; state.trPer = "mes"; // sempre abre no mês atual state.trAgr = (s && s.trAgr) || "fz"; state.mapaBase = (s && s.mapaBase) || "satelite"; state.verAreas = s ? s.verAreas : true; state.verEstradas = s ? s.verEstradas : true;
+    state.cfgMapa = !!(s && s.cfgMapa); state.secAbertas = (s && s.secAbertas) || {}; state.trWide = !!(s && s.trWide); state.cores = (s && s.cores) || {}; state.hach = (s && s.hach) || {}; state.abas = (s && s.abas) || {}; state.estilo = Object.assign({ w: 3.5, listrada: false, listra: 12 }, (s && s.estilo) || {}); state.colunas = (s && s.colunas) || {}; state.mapWide = !!(s && s.mapWide); state.areasSo = true; // sempre abre marcada
+    state.pastaAssin = (s && s.pastaAssin) || ""; state.fusoSemPrj = (s && s.fusoSemPrj) || ""; state.trPer = "mes"; // sempre abre no mês atual
+    state.trAgr = (s && s.trAgr) || "fz"; state.mapaBase = (s && s.mapaBase) || "satelite"; state.verAreas = s ? s.verAreas : true; state.verEstradas = s ? s.verEstradas : true;
     state.cfgAreas = useCfg && CFG.areas && CFG.areas.geo ? CFG.areas : null;
     state.cfgOps = useCfg && CFG.ops && CFG.ops.talhoes ? CFG.ops : null;
     state.cfgEst = useCfg && CFG.estradas && CFG.estradas.geo ? CFG.estradas : null;
@@ -1723,7 +1728,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     else { var cat = parseTalhoes(state.text); state.sel = cat.length <= 30 ? cat.map(key) : []; }
   }
   function save() {
-    try { localStorage.setItem(STORE, JSON.stringify({ abas: state.abas, trWide: state.trWide, estilo: state.estilo, colunas: state.colunas, cores: state.cores, secAbertas: state.secAbertas, mapWide: state.mapWide, text: state.text, params: state.params, manual: state.manual, sort: state.sort, modelSel: state.modelSel, logo: state.logo, baseStamp: state.baseStamp, sel: state.sel, areaOpV2: state.areaOp, cfgMapa: state.cfgMapa, areasSo: state.areasSo, pastaAssin: state.pastaAssin, fusoSemPrj: state.fusoSemPrj, trPer: state.trPer, trAgr: state.trAgr, mapaBase: state.mapaBase, verAreas: state.verAreas, verEstradas: state.verEstradas, corAreas: state.corAreas, opSort: state.opSort, mapWide: state.mapWide })); } catch (e) {}
+    try { localStorage.setItem(STORE, JSON.stringify({ hach: state.hach, abas: state.abas, trWide: state.trWide, estilo: state.estilo, colunas: state.colunas, cores: state.cores, secAbertas: state.secAbertas, mapWide: state.mapWide, text: state.text, params: state.params, manual: state.manual, sort: state.sort, modelSel: state.modelSel, logo: state.logo, baseStamp: state.baseStamp, sel: state.sel, areaOpV2: state.areaOp, cfgMapa: state.cfgMapa, areasSo: state.areasSo, pastaAssin: state.pastaAssin, fusoSemPrj: state.fusoSemPrj, trPer: state.trPer, trAgr: state.trAgr, mapaBase: state.mapaBase, verAreas: state.verAreas, verEstradas: state.verEstradas, corAreas: state.corAreas, opSort: state.opSort, mapWide: state.mapWide })); } catch (e) {}
   }
 
   // ---------- números ----------
@@ -3614,11 +3619,35 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   // cores do mapa que cada pessoa pode trocar (cor + opacidade); ficam guardadas no navegador
   var CORES_PADRAO = {
     tpc0: { c: "#d93a2b", a: 1 }, tpc1: { c: "#f2c230", a: 1 }, tpc2: { c: "#2e9e44", a: 1 },
-    semTpc: { c: "#ffffff", a: 1 }, colhido: { c: "#3d4340", a: 1 }, contorno: { c: "#ffffff", a: .95 },
+    semTpc: { c: "#dbe7cf", a: 1 }, colhido: { c: "#3d4340", a: 1 }, contorno: { c: "#ffffff", a: .95 },
     estrada: { c: "#f1dca4", a: 1 }, estradaListra: { c: "#2b1d0e", a: 1 }, estradaBorda: { c: "#2b1d0e", a: .85 }
   };
-  var NOMES_COR = { tpc0: "TPC menos de 30 dias", tpc1: "TPC de 30 a 45 dias", tpc2: "TPC mais de 45 dias", semTpc: "ND (sem informação na planilha)", colhido: "Transporte finalizado",
+  var NOMES_COR = { tpc0: "TPC menos de 30 dias", tpc1: "TPC de 30 a 45 dias", tpc2: "TPC mais de 45 dias", semTpc: "Floresta em pé", colhido: "Transporte finalizado",
     contorno: "Contorno dos talhões", estrada: "Estradas cascalhadas", estradaListra: "Segunda cor das estradas (listras)", estradaBorda: "Borda das estradas" };
+  // preenchimento com desenho (hachura ou árvores) para as cores das áreas; padrão: floresta em pé com árvores
+  var HACH_PADRAO = { semTpc: "arvores" }, AREA_CORES = { tpc0: 1, tpc1: 1, tpc2: 1, semTpc: 1, colhido: 1 }, CACHE_HACH = {};
+  function hach(k) { var h = state.hach && state.hach[k]; return !AREA_CORES[k] ? "" : h != null ? h : (HACH_PADRAO[k] || ""); }
+  function ladrilho(k) {
+    var x = cor(k), h = hach(k); if (!h) return null;
+    var id = k + x.c + h; if (CACHE_HACH[id]) return CACHE_HACH[id];
+    var T = h === "arvores" ? 26 : 10, cv = document.createElement("canvas"), g = cv.getContext("2d"), claro = corClara(x.c);
+    cv.width = cv.height = T; g.fillStyle = x.c; g.fillRect(0, 0, T, T);
+    if (h === "listras") {
+      g.strokeStyle = claro ? "rgba(18,32,26,.55)" : "rgba(255,255,255,.6)"; g.lineWidth = 2; g.beginPath();
+      for (var o = -T; o <= T; o += T) { g.moveTo(o, T); g.lineTo(o + T, 0); }
+      g.stroke();
+    } else {
+      var tronco = claro ? "#5b4026" : "rgba(255,255,255,.55)", copa = claro ? "#2f6b3a" : "rgba(255,255,255,.75)";
+      var arvore = function (cx, cy) {
+        g.fillStyle = tronco; g.fillRect(cx - .8, cy + 1.5, 1.6, 4);
+        g.fillStyle = copa; g.beginPath(); g.arc(cx, cy - .5, 3.6, 0, Math.PI * 2); g.arc(cx - 2.2, cy + 1.2, 2.4, 0, Math.PI * 2); g.arc(cx + 2.2, cy + 1.2, 2.4, 0, Math.PI * 2); g.fill();
+      };
+      [[7, 8], [20, 21]].forEach(function (p) { for (var dx = -T; dx <= T; dx += T) for (var dy = -T; dy <= T; dy += T) arvore(p[0] + dx, p[1] + dy); });
+    }
+    CACHE_HACH[id] = { cv: cv, url: cv.toDataURL(), pat: g.createPattern(cv, "repeat") };
+    return CACHE_HACH[id];
+  }
+  function preench(k) { var l = ladrilho(k); return l ? l.pat : cor(k).c; }
   function cor(k) { var x = state.cores && state.cores[k]; return x && /^#[0-9a-f]{6}$/i.test(x.c) ? { c: x.c, a: x.a == null ? 1 : x.a } : CORES_PADRAO[k]; }
   function corClara(hex) { var n = parseInt(hex.slice(1), 16), r = n >> 16 & 255, g = n >> 8 & 255, b = n & 255; return (0.299 * r + 0.587 * g + 0.114 * b) > 150; }
   // colhido: só pela planilha de TPC (data_cto, flag_cto ou situação "colhido")
@@ -3630,14 +3659,14 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   }
   function estiloArea(f) {
     var cS = cor("semTpc"), cC = cor("contorno");
-    if (!OPS) return { fill: true, color: "#8f9893", weight: 1, opacity: .9, fillColor: cS.c, fillOpacity: cS.a * Math.max(.06, state.areaOp) };
+    if (!OPS) return { fill: true, color: "#8f9893", weight: 1, opacity: .9, fillColor: preench("semTpc"), fillOpacity: cS.a * Math.max(.06, state.areaOp) };
     var t = f.__t ? OPS.idx[f.__t] : null, esc = ESCALA[state.corAreas];
     var v = !t ? null : state.corAreas === "madeira" ? t.ms : tpcDe(t, "max");
     var op = Math.max(.06, state.areaOp);
-    if (areaColhida(f, t)) { var cH = cor("colhido"); return { fill: true, color: cC.c, weight: 1.2, opacity: cC.a, fillColor: cH.c, fillOpacity: cH.a * op }; }
-    if (v == null || (state.corAreas === "madeira" && !(v >= 0.5))) return { fill: true, color: "#8f9893", weight: 1, opacity: .9, fillColor: cS.c, fillOpacity: cS.a * op };
-    var cT = cor("tpc" + classeDe(esc, v));
-    return { fill: true, color: cC.c, weight: 1.6, opacity: cC.a, fillColor: cT.c, fillOpacity: cT.a * op };
+    if (areaColhida(f, t)) { var cH = cor("colhido"); return { fill: true, color: cC.c, weight: 1.2, opacity: cC.a, fillColor: preench("colhido"), fillOpacity: cH.a * op }; }
+    if (v == null || (state.corAreas === "madeira" && !(v >= 0.5))) return { fill: true, color: "#8f9893", weight: 1, opacity: .9, fillColor: preench("semTpc"), fillOpacity: cS.a * op };
+    var kT = "tpc" + classeDe(esc, v), cT = cor(kT);
+    return { fill: true, color: cC.c, weight: 1.6, opacity: cC.a, fillColor: preench(kT), fillOpacity: cT.a * op };
   }
   function rotuloOps(f) {
     if (!OPS || !f.__t) return "";
@@ -3660,7 +3689,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       '<div class="leg-l"><span class="leg-n">TPC</span>' + e.rotulos.map(function (r, i) { return item("tpc" + i, r); }).join("") + "</div>" +
       '<div class="leg-l"><span class="leg-n">Transporte</span><span class="leg-i">' + ICO_GRUA + "em transporte</span>" + item("colhido", "transporte finalizado") + "</div>" +
       (ESTRADAS.geo ? '<div class="leg-l"><span class="leg-n">Estradas</span><button type="button" class="leg-cor" data-cor="estrada" title="Trocar a cor das estradas"><span class="swl" id="swlEst" aria-hidden="true"></span>estradas cascalhadas</button></div>' : "") +
-      '<div class="leg-l"><span class="leg-n">ND</span>' + item("semTpc", "sem informação na planilha") + "</div>";
+      '<div class="leg-l"><span class="leg-n">Vegetação</span>' + item("semTpc", "Floresta em pé") + "</div>";
     if (typeof listaCores === "function") listaCores();
   }
   // ---------- conferir colunas: de qual coluna sai cada informação, com as primeiras linhas ----------
@@ -3857,7 +3886,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   });
 
   // amostra da cor com o xadrez por trás (para dar para ver a opacidade)
-  function amostraCor(k) { var x = cor(k); return '<span class="sw xadrez" aria-hidden="true"><i style="background:' + x.c + ";opacity:" + x.a + '"></i></span>'; }
+  function amostraCor(k) { var x = cor(k), l = ladrilho(k); return '<span class="sw xadrez" aria-hidden="true"><i style="background:' + x.c + (l ? " url(" + l.url + ") 0 0/" + Math.round(l.cv.width * .6) + "px" : "") + ";opacity:" + x.a + '"></i></span>'; }
   function listaCores() {
     var box = document.getElementById("coresLista"); if (!box) return;
     box.innerHTML = Object.keys(CORES_PADRAO).map(function (k) { return '<button type="button" class="cor-btn" data-cor="' + k + '">' + amostraCor(k) + esc(NOMES_COR[k]) + "</button>"; }).join("");
@@ -3920,6 +3949,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     ["#1d5a3a", "#8cc63f", "#1d5fbf", "#a9cdf2", "#000000"].forEach(function (c) { if (!vistas[c]) { vistas[c] = 1; pre.push(c); } });
     document.getElementById("pkPre").innerHTML = pre.slice(0, 16).map(function (c) { return '<button type="button" data-hex="' + c + '" style="background:' + c + '" aria-label="Usar a cor ' + c + '"></button>'; }).join("");
     document.getElementById("pkGota").hidden = !window.EyeDropper;
+    document.getElementById("pkHachBox").hidden = !AREA_CORES[k]; pintarHach();
     pkDesenhar(); pk.hidden = false;
     var r = perto ? perto.getBoundingClientRect() : null, W = pk.offsetWidth, H = pk.offsetHeight, vw = window.innerWidth, vh = window.innerHeight;
     var left = r ? r.left : (vw - W) / 2, top = r ? r.bottom + 8 : (vh - H) / 2;
@@ -3928,6 +3958,11 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     pkAnterior = perto || null;
     document.getElementById("pkHue").focus({ preventScroll: true });
   }
+  function pintarHach() { var h = hach(PK.k); document.querySelectorAll("#pkHach button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-h") === h); b.setAttribute("aria-pressed", b.getAttribute("data-h") === h); }); }
+  document.getElementById("pkHach").addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-h]"); if (!b || !PK.k) return;
+    state.hach = Object.assign({}, state.hach); state.hach[PK.k] = b.getAttribute("data-h"); pintarHach(); aplicarCores(true);
+  });
   var pkAnterior = null;
   function fecharSeletor() { var pk = document.getElementById("pk"); if (pk.hidden) return; pk.hidden = true; PK.k = null; aplicarCores(true); if (pkAnterior && document.contains(pkAnterior)) pkAnterior.focus({ preventScroll: true }); }
   (function () {
@@ -3954,7 +3989,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") fecharSeletor(); });
     document.addEventListener("pointerdown", function (e) { var pk = document.getElementById("pk"); if (!pk.hidden && !pk.contains(e.target) && !e.target.closest("[data-cor]")) fecharSeletor(); });
     document.addEventListener("click", function (e) { var b = e.target.closest("[data-cor]"); if (!b) return; var k = b.getAttribute("data-cor"); if (PK.k === k) { fecharSeletor(); return; } abrirSeletor(k, b); });
-    document.getElementById("coresPadrao").addEventListener("click", function () { state.cores = {}; state.estilo = { w: 3.5, listrada: false, listra: 12 }; fecharSeletor(); aplicarCores(true); });
+    document.getElementById("coresPadrao").addEventListener("click", function () { state.cores = {}; state.hach = {}; state.estilo = { w: 3.5, listrada: false, listra: 12 }; fecharSeletor(); aplicarCores(true); });
   })();
   function pintarModoCor() {
     legendaAreas();

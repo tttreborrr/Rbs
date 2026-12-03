@@ -88,11 +88,17 @@ O componente do mapa (Leaflet 1.9.4, licença BSD-2) vem embutido no arquivo; da
 
 ## Planilha de TPC (formato da empresa)
 
-O painel lê a planilha com as colunas `ID-Talhão`, `id_projeto`, `cd_talhao`, `nom_projeto`, `data_cto`, `flag_cto`, `Volume_Total` e `TPC_Ponderado`:
+O painel lê a planilha `TPC_ANDAMENTO` (aba TPC) com as colunas `nom_projeto`, `id_projeto`, `cd_talhao`, `Vol_Colheita`, `TPC_Ponderado`, `Início_Corte`, `data_cto`, `Inicio_Transp`, `data_cto_transp`, `Vol_Transporte` e `%Chuva Ajustado`. As colunas de flag não são usadas. Datas podem vir como data ou como número do Excel (46233, 46293,78).
 
-- **Colhido**: o talhão que tem `data_cto` preenchida (até hoje, inclusive) ou `flag_cto` marcada (S) já foi colhido. No lugar do TPC aparece **Colhido** (na tabela e no mapa, em cinza-escuro). Só a planilha decide isso: o que estiver escrito no shape não marca talhão como colhido.
+- **Talhão repetido**: o mesmo talhão vem em várias linhas, uma por transporte. O painel junta tudo num talhão só e conta cada corte uma vez (o volume colhido não é somado em dobro).
+- **TPC do talhão**: dias desde o **primeiro** início de corte do talhão até hoje (ou até o CTO do transporte, quando o transporte terminou).
+- **TPC ponderado**: vem de `TPC_Ponderado`, ponderado pelo volume colhido quando o talhão tem mais de um corte. É o que pinta o mapa.
+- **Corte**: data do primeiro início de corte e o CTO da colheita (`data_cto`); sem CTO aparece "em andamento".
+- **Em transporte** (grua no mapa e na tabela): o talhão tem `Inicio_Transp` preenchido e ainda falta CTO em algum transporte.
+- **Transporte finalizado**: todas as linhas do talhão têm `data_cto_transp`. No lugar do TPC aparece **Transporte finalizado** (na tabela e no mapa, em cinza-escuro).
+- Se a planilha de TPC não tiver as colunas de transporte, a grua vem da planilha de transporte (real lançado nos últimos 7 dias).
 - **Sem informação**: talhão do shape que não está na planilha (ou está sem TPC) fica branco, "sem informação na planilha".
-- **TPC**: vem da coluna `TPC_Ponderado`. Se a planilha não tiver coluna de TPC, é contado pelos dias desde a data da operação.
+- **TPC**: se a planilha não tiver coluna de TPC, é contado pelos dias desde o primeiro início de corte.
 - O nome da fazenda vem da lista de fazendas; se o projeto não estiver na lista, vem de `nom_projeto`.
 - **Madeira segura**: vem da coluna `% Chuva Ajustado` (ou de uma coluna com "madeira segura" no nome). A coluna só aparece na tabela se a planilha tiver essa informação.
 

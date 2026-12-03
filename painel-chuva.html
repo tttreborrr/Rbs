@@ -3389,8 +3389,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   }
   function dataDe(v) {
     var s = String(v == null ? "" : v).trim(), m; if (!s) return null;
-    if (/^\d+(\.\d+)?$/.test(s) && +s > 20000 && +s < 80000) { // data guardada como número no Excel
-      var d = new Date(Date.UTC(1899, 11, 30) + Math.floor(+s) * 864e5);
+    if (/^\d+([.,]\d+)?$/.test(s) && +s.replace(",", ".") > 20000 && +s.replace(",", ".") < 80000) { // data guardada como número no Excel (pode ter a hora)
+      var d = new Date(Date.UTC(1899, 11, 30) + Math.floor(+s.replace(",", ".")) * 864e5);
       return new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
     }
     if ((m = /^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/.exec(s))) { var y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[2] - 1, +m[1]); }
@@ -3445,13 +3445,25 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   // TPC = dias desde a operação, sempre contado até hoje (se a planilha não tiver data, usa a coluna TPC)
   function tpcDe(t, qual) {
     if (t.colhido) return null; // colhido: não tem mais madeira, não tem TPC
-    if (t.tpcCol != null) return t.tpcCol;
+    if (t.tpcCol != null) return Math.round(t.tpcCol);
     var hoje = new Date(); hoje.setHours(0, 0, 0, 0);
     var ref = qual === "min" ? t.dMax : t.dMin;
     if (ref != null) return Math.max(0, Math.round((+hoje - ref) / 864e5));
     return t.tpcCol;
   }
 
+  // TPC do talhão: dias desde o primeiro início de corte (até hoje, ou até o CTO do transporte quando finalizado)
+  function tpcTalhao(t) {
+    if (t.dMin == null) return null;
+    var fim = new Date(); fim.setHours(0, 0, 0, 0);
+    return Math.max(0, Math.round(((t.colhido && t.dCto ? t.dCto : +fim) - t.dMin) / 864e5));
+  }
+  // situação do transporte vinda da própria planilha de TPC (início e CTO do transporte)
+  function trDoTalhao(t) {
+    if (!t || !t.tr) return null;
+    var hoje = new Date(); hoje.setHours(23, 59, 59, 0);
+    return { em: !t.colhido && t.tr.ini != null && t.tr.ini <= +hoje, fim: !!t.colhido, ini: t.tr.ini, cto: t.tr.cto, n: t.tr.n, dCto: t.tr.fim, vol: t.tr.vol };
+  }
   // quais campos do shape dizem o projeto e o número do talhão. Escolhidos uma vez para o shape todo
   // (pelo nome do campo, ou pela conferência); nunca "tentando" qualquer campo, que ligava talhão errado
   var CAMPOS_SHAPE = null;
@@ -3522,7 +3534,9 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   // grua: talhão em transporte agora (tem real na planilha de transporte nos últimos 7 dias e ainda sem CTO)
   var ICO_GRUA = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="1" width="22" height="22" rx="6" fill="#f2a900" stroke="#12201a" stroke-width="1.2"/><path d="M6 19.5h7M9 19.5V6.5h9.5M9 6.5l3.2-3M12.2 3.5l6.3 3M18.5 6.5v5.2M16.8 13.4h3.4" fill="none" stroke="#12201a" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   function talhoesEmTransporte() {
-    var out = {}; if (!TRANSP || !TRANSP.dims || !TRANSP.dims.talhao) return out;
+    var out = {};
+    if (OPS && OPS.temTransp) { OPS.talhoes.forEach(function (t) { var s = trDoTalhao(t); if (s && s.em) out[t.chave] = 1; }); return out; }
+    if (!TRANSP || !TRANSP.dims || !TRANSP.dims.talhao) return out;
     var ls = TRANSP.linhas.filter(function (l) { return l.d != null && l.r > 0 && l.tl; });
     if (!ls.length) return out;
     var ult = Math.max.apply(null, ls.map(function (l) { return l.d; })), ini = ult - 6 * 864e5;
@@ -3578,12 +3592,16 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   function rotuloOps(f) {
     if (!OPS || !f.__t) return "";
     var t = OPS.idx[f.__t]; if (!t) return "";
+    var tr = trDoTalhao(t), tt = tpcTalhao(t), tp = tpcDe(t, "max");
+    var trTxt = tr ? (tr.fim ? "<br><b>Transporte finalizado</b>" + (tr.dCto ? " (CTO em " + fData(tr.dCto) + ")" : "") :
+        tr.em ? "<br><b>Em transporte</b> desde " + fData(tr.ini) + (tr.n > 1 ? " (" + tr.cto + " de " + tr.n + " com CTO)" : "") : "<br>Transporte: não começou") :
+      areaColhida(f, t) ? "<br><b>Transporte finalizado</b>" : talhoesEmTransporte()[t.chave] ? "<br><b>Em transporte</b> (real lançado nos últimos 7 dias)" : "";
     return '<div class="tt-sep"></div>' + (t.ms == null ? "" : "Madeira segura: <b>" + fNum(t.ms, 0) + "%</b><br>") +
-      "Volume: <b>" + fNum(t.vol, 1) + "</b> (" + t.n + " registro" + (t.n > 1 ? "s" : "") + ")" +
-      (areaColhida(f, t) ? "<br><b>Transporte finalizado</b>" + (t.dCto ? " (CTO em " + fData(t.dCto) + ")" : "") :
-        (talhoesEmTransporte()[t.chave] ? "<br><b>Em transporte</b> (real lançado nos últimos 7 dias)" : "") +
-        "<br>TPC: <b>" + (tpcDe(t, "max") == null ? "–" : tpcDe(t, "max") + " dias") + "</b>" + (t.tpcCol == null && t.dMin != null && t.dMin !== t.dMax ? " (a mais recente: " + tpcDe(t, "min") + ")" : "") +
-        (t.dMin != null ? "<br>Operação: " + fData(t.dMin) + (t.dMax !== t.dMin ? " a " + fData(t.dMax) : "") : ""));
+      "Volume colhido: <b>" + fNum(t.vol, 1) + "</b>" + (tr && tr.vol != null ? " · transportado: <b>" + fNum(tr.vol, 1) + "</b>" : "") +
+      (tp != null ? "<br>TPC ponderado: <b>" + tp + " dias</b>" : "") +
+      (tt != null ? "<br>TPC do talhão: <b>" + tt + " dias</b> (1º corte em " + fData(t.dMin) + ")" : "") +
+      (t.ctoC != null ? "<br>CTO da colheita: " + fData(t.ctoC) + (t.corteFim ? "" : " (corte ainda aberto)") : t.dMin != null && t.corteFim === false ? "<br>Corte em andamento" : "") +
+      trTxt;
   }
   function legendaAreas() {
     var box = document.getElementById("legendOps"), leg = document.getElementById("legendChuva");
@@ -3621,7 +3639,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   function fmtAmostra(v, h) {
     var t = String(v == null ? "" : v);
     if (/^-?\d+(\.\d+)?$/.test(t)) {
-      if (/data|^dt|^dia/.test(normTxt(h)) && +t > 20000 && +t < 80000) { var d = dataDe(t); if (d) return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); }
+      if (/data|^dt|^dia|inici|^ini|^fim|cto/.test(normTxt(h)) && +t > 20000 && +t < 80000) { var d = dataDe(t); if (d) return String(d.getDate()).padStart(2, "0") + "/" + String(d.getMonth() + 1).padStart(2, "0") + "/" + d.getFullYear(); }
       if (/\.\d{5,}/.test(t)) t = String(Math.round(+t * 10000) / 10000);
       return t.replace(".", ",");
     }
@@ -3647,7 +3665,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       var opts = '<option value="auto"' + (sel === "auto" ? " selected" : "") + ">Automático" + (auto >= 0 ? ": " + esc(a.cab[auto]) : " (não achou)") + "</option>" +
         a.cab.map(function (h, i) { return '<option value="' + i + '"' + (sel === String(i) ? " selected" : "") + ">" + esc(h || "(coluna " + (i + 1) + " sem título)") + "</option>"; }).join("") +
         '<option value="none"' + (sel === "none" ? " selected" : "") + ">Não usar</option>";
-      return '<tr data-k="' + k + '"><td>' + c[1] + (c[2] ? "<small>obrigatória</small>" : "") + '</td><td><select aria-label="Coluna para ' + attr(c[1]) + '"' + (sel !== "auto" ? ' class="mudou"' : "") + ">" + opts + "</select></td>" +
+      return '<tr data-k="' + k + '"><td>' + c[1] + (c[2] ? "<small>obrigatória</small>" : "") + '</td><td><select aria-label="Coluna para ' + attr(c[1].replace(/<small>.*$/, "")) + '"' + (sel !== "auto" ? ' class="mudou"' : "") + ">" + opts + "</select></td>" +
         '<td><div class="cc-vals">' + (c[2] && usada < 0 ? '<span class="cc-falta">Falta escolher a coluna</span>' : valoresCol(a, usada)) + "</div></td></tr>";
     }).join("");
     previaConferencia();
@@ -3671,7 +3689,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     document.querySelectorAll("#ccCorpo tr").forEach(function (tr) {
       var v = tr.querySelector("select").value, k = tr.getAttribute("data-k"), auto = a.auto ? a.auto[k] : a.cols[k];
       var i = v === "none" ? -1 : v === "auto" ? auto : +v;
-      if (i >= 0) (usadas[i] = usadas[i] || []).push(CAMPOS[CC.tipo].filter(function (c) { return c[0] === k; })[0][1]);
+      if (i >= 0) (usadas[i] = usadas[i] || []).push(CAMPOS[CC.tipo].filter(function (c) { return c[0] === k; })[0][1].replace(/<small>.*$/, ""));
     });
     document.getElementById("ccPrevia").innerHTML = "<thead><tr>" + a.cab.map(function (h, i) { return "<th" + (usadas[i] ? ' class="usada"' : "") + ">" + esc(h) + (usadas[i] ? "<small>" + esc(usadas[i].join(", ")) + "</small>" : "") + "</th>"; }).join("") + "</tr></thead><tbody>" +
       a.linhas.map(function (l) { return "<tr>" + a.cab.map(function (h, i) { return "<td" + (usadas[i] ? ' class="usada"' : "") + ">" + esc(fmtAmostra(l[i], h)) + "</td>"; }).join("") + "</tr>"; }).join("") + "</tbody>";
@@ -3916,7 +3934,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     { c: "ms", t: "Madeira segura", v: function (x) { return x.t.ms == null ? -1 : x.t.ms; } },
     { c: "vol", t: "Volume", v: function (x) { return x.t.vol; } },
     { c: "tpc", t: "TPC (dias)", v: function (x) { return x.colhido ? -2 : x.tpc == null ? -1 : x.tpc; } },
-    { c: "data", t: "Última operação", v: function (x) { return x.t.dMax == null ? -1 : x.t.dMax; } },
+    { c: "data", t: "Corte", v: function (x) { return x.t.dMin == null ? -1 : x.t.dMin; } },
+    { c: "transp", t: "Transporte", v: function (x) { var s = trDoTalhao(x.t); return !s ? -1 : s.fim ? 3e13 + (s.dCto || 0) : s.em ? 2e13 + s.ini : 0; }, so: function () { return OPS && OPS.temTransp; } },
     { c: "chuva", t: "Chuva", v: function (x) { return x.r ? ({ seco: 0, fraca: 1, chuva: 2 })[viewStatus(x.r, state.view)] : -1; } }
   ];
   function renderOps() {
@@ -3932,19 +3951,24 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var sw = function (k) { return s.c === k ? (s.d < 0 ? " ▼" : " ▲") : ""; };
     var vis = lista.slice(0, opLimite);
     var temMs = OPS.talhoes.some(function (t) { return t.ms != null; }), emTransp = talhoesEmTransporte();
-    var cols = OP_COLS.filter(function (c) { return c.c !== "ms" || temMs; });
-    var html = "<thead><tr>" + cols.map(function (c) { return '<th><button type="button" data-s="' + c.c + '" class="' + (s.c === c.c ? "on" : "") + '">' + (c.c === "chuva" ? "Chuva (" + viewName(state.view === "now" ? "now" : state.view).toLowerCase() + ")" : c.c === "data" ? (OPS.rotuloData || c.t) : c.t) + sw(c.c) + "</button></th>"; }).join("") + "<th>Mapa</th><th class='c' title='Quantas linhas da planilha de operações foram somadas em cada talhão'>Registros na planilha</th></tr></thead><tbody>";
+    var cols = OP_COLS.filter(function (c) { return (c.c !== "ms" || temMs) && (!c.so || c.so()); });
+    var html = "<thead><tr>" + cols.map(function (c) { return '<th><button type="button" data-s="' + c.c + '" class="' + (s.c === c.c ? "on" : "") + '">' + (c.c === "chuva" ? "Chuva (" + viewName(state.view === "now" ? "now" : state.view).toLowerCase() + ")" : c.c === "data" ? (OPS.rotuloData === "Início do corte" ? "Corte" : OPS.rotuloData || "Última operação") : c.t) + sw(c.c) + "</button></th>"; }).join("") + "<th>Mapa</th><th class='c' title='Quantas linhas da planilha de TPC foram juntadas em cada talhão (o mesmo talhão aparece uma vez por transporte)'>Registros na planilha</th></tr></thead><tbody>";
     html += vis.map(function (x) {
       var t = x.t, msC = t.ms >= 0.5 ? ESCALA.madeira.cores[classeDe(ESCALA.madeira, t.ms)] : "transparent";
-      var tpcC = x.tpc != null ? cor("tpc" + classeDe(ESCALA.tpc, x.tpc)).c : "transparent", emTr = !x.colhido && emTransp[t.chave];
+      var tpcC = x.tpc != null ? cor("tpc" + classeDe(ESCALA.tpc, x.tpc)).c : "transparent", emTr = !x.colhido && emTransp[t.chave], trS = trDoTalhao(t), tt = tpcTalhao(t);
       var st = x.r ? viewStatus(x.r, state.view) : null;
       return '<tr data-k="' + attr(t.chave) + '"' + (x.mapa ? ' class="temmapa"' : "") + ">" +
         "<td><b>" + esc(x.nome) + "</b><br><span class='src'>projeto " + esc(t.proj) + "</span></td>" +
         "<td class='num'>" + esc(t.talhao) + "</td>" +
         (!temMs ? "" : "<td><span class='msbar'><i style='width:" + Math.max(0, Math.min(100, t.ms || 0)) + "%;background:" + msC + "'></i></span><span class='num'>" + (t.ms == null ? "–" : fNum(t.ms, 0) + "%") + "</span></td>") +
         "<td class='num c'>" + fNum(t.vol, 1) + "</td>" +
-        "<td>" + (x.colhido ? "<span class='tpcchip colhido' style='background:" + cor("colhido").c + ";color:" + (corClara(cor("colhido").c) ? "#12201a" : "#fff") + "'>Transporte finalizado</span>" : "<span class='tpcchip' style='background:" + (tpcC === "#2e9e44" ? "#1f7a33" : tpcC) + (x.tpc != null ? ";border-color:transparent" + (corClara(tpcC) ? "" : ";color:#fff") : "") + "'>" + (x.tpc == null ? "–" : x.tpc) + "</span>") + (emTr ? '<span class="tag-tr" title="Em transporte (real lançado nos últimos 7 dias)">' + ICO_GRUA + "em transporte</span>" : "") + "</td>" +
-        "<td class='num'>" + fData(t.dMax) + (t.dMin != null && t.dMin !== t.dMax ? "<br><span class='src'>desde " + fData(t.dMin) + "</span>" : "") + "</td>" +
+        "<td>" + (x.colhido ? "<span class='tpcchip colhido' style='background:" + cor("colhido").c + ";color:" + (corClara(cor("colhido").c) ? "#12201a" : "#fff") + "'>Transporte finalizado</span>" : "<span class='tpcchip' title='TPC ponderado' style='background:" + (tpcC === "#2e9e44" ? "#1f7a33" : tpcC) + (x.tpc != null ? ";border-color:transparent" + (corClara(tpcC) ? "" : ";color:#fff") : "") + "'>" + (x.tpc == null ? "–" : x.tpc) + "</span>") + (emTr && !trS ? '<span class="tag-tr" title="Em transporte (real lançado nos últimos 7 dias)">' + ICO_GRUA + "em transporte</span>" : "") +
+          (tt != null ? "<br><span class='src' title='Dias desde o primeiro início de corte'>do talhão: " + tt + " dias</span>" : "") + "</td>" +
+        (OPS.rotuloData === "Início do corte" ? "<td class='num'>" + (t.dMin == null ? "–" : "<span class='src'>início</span> " + fData(t.dMin)) + (t.ctoC != null ? "<br><span class='src'>CTO</span> " + fData(t.ctoC) + (t.corteFim ? "" : " <span class='src'>(aberto)</span>") : t.corteFim === false ? "<br><span class='src'>em andamento</span>" : "") + "</td>"
+          : "<td class='num'>" + fData(t.dMax) + (t.dMin != null && t.dMin !== t.dMax ? "<br><span class='src'>desde " + fData(t.dMin) + "</span>" : "") + "</td>") +
+        (!OPS.temTransp ? "" : "<td>" + (!trS ? "<span class='src'>–</span>" : trS.fim ? "<span class='src'>finalizado</span> " + fData(trS.dCto) :
+          trS.em ? '<span class="tag-tr" title="Em transporte desde ' + fData(trS.ini) + '">' + ICO_GRUA + "em transporte</span><br><span class='src'>desde " + fData(trS.ini) + (trS.n > 1 ? " · " + trS.cto + " de " + trS.n + " com CTO" : "") + "</span>" :
+          "<span class='src'>não começou</span>") + "</td>") +
         "<td>" + (st ? '<span class="dc ' + st + ' mini">' + LABEL[st] + "</span>" : "<span class='src'>–</span>") + "</td>" +
         "<td>" + (x.mapa ? '<button type="button" class="btn ver">Ver</button>' : "<span class='src'>sem área</span>") + "</td>" +
         "<td class='num c' title='Linhas da planilha de operações somadas neste talhão'>" + t.n + "</td></tr>";
@@ -3986,6 +4010,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   function usarOperacoes(dados, guardar) {
     OPS = { nome: dados.nome, aba: dados.aba || "", talhoes: dados.talhoes, nLinhas: dados.nLinhas || null, rotuloData: dados.rotuloData || "", amostra: dados.amostra || null, idx: {}, ligados: 0, campoProj: dados.campoProj || "", campoTalh: dados.campoTalh || "" };
     OPS.talhoes.forEach(function (t) { OPS.idx[t.chave] = t; });
+    OPS.temTransp = OPS.talhoes.some(function (t) { return t.tr; });
     if (state.corAreas !== "tpc" && guardar) state.corAreas = "tpc";
     ligarTalhoes(); pintarModoCor(); pintarAreas(); desenharGruas(); painelOps(); renderOps();
     if (guardar) { save(); idbKv("operacoes", "put", opsParaGuardar()); }
@@ -4176,8 +4201,9 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   // o que o painel usa de cada planilha (rótulo e se é obrigatório)
   var CAMPOS = {
     fazendas: [["nome", "Nome da fazenda", 1], ["coord", "Coordenadas (numa coluna só)"], ["lat", "Latitude"], ["lon", "Longitude"], ["id", "Código da fazenda (id)"], ["frente", "Frente"]],
-    operacoes: [["projeto", "Código do projeto (fazenda)", 1], ["talhao", "Talhão", 1], ["id", "ID completo do talhão"], ["nomeProj", "Nome do projeto"], ["volume", "Volume"], ["madeira", "Madeira segura (%)"],
-      ["tpc", "TPC"], ["dataCto", "Data do CTO (colhido)"], ["flagCto", "Flag do CTO (colhido)"], ["data", "Data da operação"], ["status", "Situação (colhido)"]],
+    operacoes: [["projeto", "Código do projeto (fazenda)", 1], ["talhao", "Talhão", 1], ["id", "ID completo do talhão"], ["nomeProj", "Nome do projeto"], ["volume", "Volume colhido"], ["madeira", "Madeira segura (%)"],
+      ["tpc", "TPC ponderado"], ["iniCorte", "Início do corte<small>o TPC do talhão conta a partir do primeiro</small>"], ["ctoCorte", "CTO da colheita"],
+      ["iniTransp", "Início do transporte<small>mostra a grua (em transporte)</small>"], ["ctoTransp", "CTO do transporte<small>todas com CTO = transporte finalizado</small>"], ["volTransp", "Volume transportado"]],
     shape: [["projeto", "Código do projeto (fazenda)", 1], ["talhao", "Número do talhão", 1], ["id", "ID completo do talhão (se tiver)"]],
     transporte: [["previsto", "Previsto", 1], ["real", "Real", 1], ["data", "Data"], ["frente", "Frente"], ["fazenda", "Fazenda / projeto"], ["talhao", "Talhão"], ["operacao", "Operação"], ["madeira", "Tipo de madeira (chuva / seca)"]]
   };
@@ -4208,22 +4234,29 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       resultado: function () { return { texto: out.join("\n") }; }
     };
   }
-  var RE_COLHIDO = /colhid|conclu|finaliz|encerr/;
+  // planilha de TPC: uma linha por operação; o mesmo talhão pode vir repetido (uma linha por transporte).
+  // Junta tudo por talhão: TPC do talhão conta do primeiro início de corte; TPC ponderado pelo volume;
+  // grua quando o transporte começou; "transporte finalizado" quando todas as linhas têm CTO do transporte.
   function leitorOperacoes(cab) {
-    // CTO: data_cto preenchida (até hoje) ou flag_cto marcada = talhão colhido
-    var aCto = acharCol(cab, [/data.?cto/, /^dt.?cto/, /cto.?data/]), aDop = acharCol(cab, [/data.?oper/, /^dt.?oper/, /^data$/]);
+    var semVol = function (re) { return function (c) { return re.test(c) && !/^vol/.test(c); }; };
+    var achar = function (fs) { for (var r = 0; r < fs.length; r++) for (var i = 0; i < cab.length; i++) if (fs[r](cab[i])) return i; return -1; };
+    var re = function (x) { return function (c) { return x.test(c); }; };
     var M = mapear("operacoes", cab, {
-      projeto: acharCol(cab, [/^id.?proj/, /^cd.?proj/, /^cod.*proj/, /projeto/, /^id.?faz/, /^cod.*faz/, /fazenda/]), talhao: acharCol(cab, [/^cd.?talh/, /^cod.*talh/, /^talh/, /talh/]),
-      id: acharCol(cab, [/^id$/, /^id.?talh/]), nomeProj: acharCol(cab, [/^nom.?proj/, /^nome.?proj/, /^nome.?faz/, /^nom.?faz/]), volume: acharCol(cab, [/volume/, /^vlr/]),
-      madeira: acharCol(cab, [/madeira/, /segura/, /chuva.?ajust/]), tpc: acharCol(cab, [/^tpc$/, /^tcp$/, /tpc/]), dataCto: aCto, flagCto: acharCol(cab, [/flag.?cto/, /cto.?flag/]),
-      data: aDop >= 0 ? aDop : acharCol(cab.map(function (c, i) { return i === aCto ? "" : c; }), [/data/]), status: acharCol(cab, [/^status/, /situa/, /^etapa/]) }), C = M.cols;
+      projeto: acharCol(cab, [/^id.?proj/, /^cd.?proj/, /^cod.*proj/, /^projeto/, /^id.?faz/, /^cod.*faz/, /fazenda/]), talhao: acharCol(cab, [/^cd.?talh/, /^cod.*talh/, /^talh/, /talh/]),
+      id: acharCol(cab, [/^id$/, /^id.?talh/]), nomeProj: acharCol(cab, [/^nom.?proj/, /^nome.?proj/, /^nome.?faz/, /^nom.?faz/]),
+      volume: achar([re(/vol.?colh/), re(/^volume$/), re(/^volume(?!.*transp)/), function (c) { return /^vol/.test(c) && !/transp|x|tpc/.test(c); }]),
+      madeira: acharCol(cab, [/madeira/, /segura/, /chuva.?ajust/]),
+      tpc: achar([re(/^tpc$/), re(/tpc.?pond/), re(/^tpc/), re(/^tcp$/), semVol(/tpc/)]),
+      iniCorte: acharCol(cab, [/ini.*corte/, /corte.*ini/, /^dt.?corte/, /data.?corte/]),
+      ctoCorte: acharCol(cab, [/^data.?cto$/, /^dt.?cto$/, /cto.?(colh|corte)/, /(colh|corte).*cto/]),
+      iniTransp: acharCol(cab, [/ini.*transp/, /transp.*ini/]),
+      ctoTransp: acharCol(cab, [/cto.?transp/, /transp.*cto/]),
+      volTransp: acharCol(cab, [/vol.*transp/, /transp.*vol/]) }), C = M.cols;
     var cT = C.talhao, cM = C.madeira, cV = C.volume;
     if (cT < 0 || (cM < 0 && cV < 0)) return null;
-    var cCto = C.dataCto, cFlag = C.flagCto, cD = C.data;
-    var rotuloData = cD >= 0 ? "Última operação" : cCto >= 0 ? "Data do CTO" : "Última operação";
-    if (cD < 0) cD = cCto;
+    var cNomeP = C.nomeProj, cP = C.projeto, cId = C.id, cTpc = C.tpc, cIC = C.iniCorte, cCC = C.ctoCorte, cIT = C.iniTransp, cCT = C.ctoTransp, cVT = C.volTransp;
+    var temTr = cIT >= 0 || cCT >= 0; // com transporte na planilha, as linhas do corte se repetem: conta cada corte uma vez só
     var hojeL = new Date(); hojeL.setHours(23, 59, 59, 0);
-    var cNomeP = C.nomeProj, cP = C.projeto, cId = C.id, cTpc = C.tpc, cS = C.status;
     var mapa = {}, nLin = 0;
     return {
       tipo: "operacoes", mapa: M,
@@ -4233,26 +4266,48 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
         var proj = cP >= 0 ? l[cP] : "";
         if (!proj && cId >= 0 && l[cId]) { var dg = String(l[cId]).replace(/\D/g, ""); proj = dg.slice(0, Math.max(0, dg.length - String(talh).replace(/\D/g, "").length)); }
         var k = normProj(proj) + "|" + normTalh(talh);
-        var t = mapa[k] || (mapa[k] = { proj: String(proj).trim(), talhao: String(talh).trim(), ids: {}, vol: 0, volMs: 0, msW: 0, msS: 0, msN: 0, n: 0, dMin: null, dMax: null, tpcCol: null, colhido: false });
-        var vol = cV >= 0 ? num(l[cV]) : NaN, ms = cM >= 0 ? pctDe(l[cM]) : null, d = cD >= 0 ? dataDe(l[cD]) : null, tpc = cTpc >= 0 ? num(l[cTpc]) : NaN;
+        var t = mapa[k] || (mapa[k] = { proj: String(proj).trim(), talhao: String(talh).trim(), ids: {}, vol: 0, volMs: 0, msW: 0, msS: 0, msN: 0, n: 0, dMin: null, dMax: null,
+          tW: 0, tV: 0, tS: 0, tN: 0, cortes: {}, nCorte: 0, ctoCN: 0, ctoC: null, trs: {}, trN: 0, trCtoN: 0, trIni: null, trCto: null, volT: null, semTr: 0 });
         t.n++;
         if (cId >= 0 && l[cId]) t.ids[String(l[cId]).trim()] = 1;
-        if (!isNaN(vol)) { t.vol += vol; if (ms != null) { t.volMs += vol; t.msW += vol * ms; } }
-        if (ms != null) { t.msS += ms; t.msN++; }
-        if (d) { if (t.dMin == null || +d < t.dMin) t.dMin = +d; if (t.dMax == null || +d > t.dMax) t.dMax = +d; }
-        if (!isNaN(tpc)) t.tpcCol = t.tpcCol == null ? tpc : Math.max(t.tpcCol, tpc);
-        if (cS >= 0 && RE_COLHIDO.test(normTxt(l[cS]))) t.colhido = true;
         if (cNomeP >= 0 && l[cNomeP] && !t.nomeProj) t.nomeProj = String(l[cNomeP]).trim();
-        if (cCto >= 0) { var dc = dataDe(l[cCto]); if (dc && +dc <= +hojeL) { t.colhido = true; t.dCto = Math.max(t.dCto || 0, +dc); } }
-        if (cFlag >= 0 && /^(s|sim|x|1|y|yes|true|ok)$/.test(normTxt(l[cFlag]))) t.colhido = true;
+        var vol = cV >= 0 ? num(l[cV]) : NaN, ms = cM >= 0 ? pctDe(l[cM]) : null, tpc = cTpc >= 0 ? num(l[cTpc]) : NaN;
+        var iniC = cIC >= 0 ? dataDe(l[cIC]) : null, ctoC = cCC >= 0 ? dataDe(l[cCC]) : null;
+        // corte: com transporte na planilha, a mesma operação de corte aparece em várias linhas
+        var kc = temTr ? [iniC ? +iniC : "", ctoC ? +ctoC : "", cV >= 0 ? l[cV] : "", cTpc >= 0 ? l[cTpc] : "", cM >= 0 ? l[cM] : ""].join("|") : String(nLin);
+        if (!t.cortes[kc]) {
+          t.cortes[kc] = 1; t.nCorte++;
+          if (!isNaN(vol)) { t.vol += vol; if (ms != null) { t.volMs += vol; t.msW += vol * ms; } }
+          if (ms != null) { t.msS += ms; t.msN++; }
+          if (!isNaN(tpc)) { t.tS += tpc; t.tN++; if (!isNaN(vol) && vol > 0) { t.tW += tpc * vol; t.tV += vol; } }
+          if (iniC) { if (t.dMin == null || +iniC < t.dMin) t.dMin = +iniC; if (t.dMax == null || +iniC > t.dMax) t.dMax = +iniC; }
+          if (ctoC && +ctoC <= +hojeL) { t.ctoCN++; t.ctoC = Math.max(t.ctoC || 0, +ctoC); }
+        }
+        if (!temTr) return;
+        var iniT = cIT >= 0 ? dataDe(l[cIT]) : null, ctoT = cCT >= 0 ? dataDe(l[cCT]) : null, vT = cVT >= 0 ? num(l[cVT]) : NaN;
+        if (!iniT && !ctoT) { t.semTr++; return; }
+        var kt = [cIT >= 0 ? l[cIT] : "", cCT >= 0 ? l[cCT] : "", cVT >= 0 ? l[cVT] : ""].join("|");
+        if (t.trs[kt]) return;
+        t.trs[kt] = 1; t.trN++;
+        if (iniT && (t.trIni == null || +iniT < t.trIni)) t.trIni = +iniT;
+        if (ctoT && +ctoT <= +hojeL) { t.trCtoN++; t.trCto = Math.max(t.trCto || 0, +ctoT); }
+        if (!isNaN(vT)) t.volT = (t.volT || 0) + vT;
       },
       resultado: function () {
         var talhoes = Object.keys(mapa).map(function (k) {
           var t = mapa[k];
-          return { chave: k, proj: t.proj, talhao: t.talhao, ids: Object.keys(t.ids), vol: t.vol, n: t.n, dMin: t.dMin, dMax: t.dMax, tpcCol: t.tpcCol, colhido: t.colhido, dCto: t.dCto || null, nomeProj: t.nomeProj || "",
-            ms: t.msN ? (t.volMs > 0 ? t.msW / t.volMs : t.msS / t.msN) : null };
+          var o = { chave: k, proj: t.proj, talhao: t.talhao, ids: Object.keys(t.ids), vol: t.vol, n: t.n, dMin: t.dMin, dMax: t.dMax, nomeProj: t.nomeProj || "",
+            tpcCol: t.tN ? Math.round(t.tV > 0 ? t.tW / t.tV : t.tS / t.tN) : null,
+            ms: t.msN ? (t.volMs > 0 ? t.msW / t.volMs : t.msS / t.msN) : null,
+            nCorte: t.nCorte, ctoC: cCC >= 0 ? t.ctoC : null, corteFim: cCC >= 0 ? t.ctoCN === t.nCorte : null, colhido: false, dCto: null };
+          if (temTr) {
+            o.tr = { n: t.trN, cto: t.trCtoN, ini: t.trIni, fim: t.trCto, vol: t.volT, sem: t.semTr };
+            // finalizado: todos os transportes do talhão com CTO e nenhuma linha ainda sem transporte
+            if (t.trN > 0 && t.trCtoN === t.trN && t.semTr === 0) { o.colhido = true; o.dCto = t.trCto; }
+          }
+          return o;
         });
-        return talhoes.length ? { talhoes: talhoes, nLinhas: nLin, rotuloData: rotuloData, temTpcCol: cTpc >= 0 } : null;
+        return talhoes.length ? { talhoes: talhoes, nLinhas: nLin, rotuloData: cIC >= 0 ? "Início do corte" : "", temTpcCol: cTpc >= 0 } : null;
       }
     };
   }

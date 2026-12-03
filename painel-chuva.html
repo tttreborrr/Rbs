@@ -989,6 +989,22 @@ details.ajustes { border-top: 1px solid var(--line); }
 details.ajustes summary { cursor: pointer; padding: 10px 0; font-family: var(--font-display); font-stretch: 78%; font-weight: 700; font-size: 13px; color: var(--ink-2); }
 details.ajustes[open] summary { color: var(--ink); }
 details.ajustes .rules { max-width: 640px; }
+.ed-on body { padding-bottom: 140px; }
+.ed-on .ed-hover { outline: 2px dashed #1d5fbf !important; outline-offset: 1px; cursor: pointer !important; }
+.ed-on .ed-sel { outline: 3px solid #e07b00 !important; outline-offset: 1px; }
+.ed-on .ed-editando { outline: 3px solid #2e9e44 !important; background: #fffbe6 !important; color: #12201a !important; cursor: text !important; }
+.ed-nota { display: block; margin: 4px 0; padding: 6px 10px; background: #fff3a8; color: #12201a; border: 1px solid #d9b800; border-radius: 6px; font: 600 13px/1.35 var(--font-body); }
+#edBar { position: fixed; z-index: 99999; left: 12px; right: 12px; bottom: 12px; background: #12201a; color: #fff; border-radius: 12px; padding: 10px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.35); display: grid; gap: 6px; font: 13px/1.35 var(--font-body); }
+#edBar .ed-l1 { display: flex; gap: 10px; align-items: baseline; min-width: 0; }
+#edBar .ed-l1 b { color: #8cc63f; font-size: 15px; white-space: nowrap; }
+#edBar #edSel { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .9; }
+#edBar .ed-l2 { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+#edBar button { font: 600 12.5px var(--font-body); color: #fff; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3); border-radius: 6px; padding: 6px 10px; cursor: pointer; }
+#edBar button:hover:not(:disabled) { background: rgba(255,255,255,.2); }
+#edBar button:disabled { opacity: .4; cursor: not-allowed; }
+#edBar button.ed-solid { background: #8cc63f; color: #12201a; border-color: #8cc63f; }
+#edBar #edN { margin-left: auto; opacity: .85; }
+#edBar .ed-l3 { font-size: 12px; opacity: .75; }
 .cfg-geral { padding: 14px 18px; margin-block: 16px 0; display: grid; gap: 4px; }
 .cfg-geral-h { display: flex; align-items: center; justify-content: space-between; }
 .cfg-geral-h h2 { margin: 0; font-family: var(--font-display); font-size: 19px; font-weight: 700; }
@@ -1438,6 +1454,10 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       <div class="cfg-linha"><span class="cfg-n">Ritmo de transporte</span><span class="ar-info" id="cfgTrInfo"></span><label class="btn" for="trFile">Carregar planilha de transporte</label><button class="btn" id="trOff" type="button" hidden>Remover planilha</button></div>
       <div class="cfg-linha"><span class="cfg-n">TPC, talhões, estradas e pasta</span><span class="ar-info">ficam em ⚙ Configurações do mapa, embaixo do mapa.</span></div>
       <div class="cfg-linha"><span class="cfg-n">Conferir colunas</span><span class="ar-info">De qual coluna sai cada informação.</span><button class="btn" type="button" data-cc="">Conferir colunas</button></div>
+    </div>
+    <div class="cfg-bloco">
+      <h3>Pedir mudanças na tela</h3>
+      <div class="cfg-linha"><span class="ar-info">Modo edição: apague, mude textos, suba ou desça blocos e escreva notas direto na tela; depois baixe o arquivo e mande para quem faz o painel. Não muda o painel de verdade.</span><button class="btn" id="btnEditor" type="button">Abrir modo edição</button></div>
     </div>
     <div class="cfg-bloco">
       <h3>Dados guardados</h3>
@@ -4651,6 +4671,164 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     if (started && !startOpen && !state.demo) refresh(false);
   }, REFRESH_MIN * 60000);
   setInterval(syncText, 60000);
+})();
+</script>
+<script>
+/* Modo edição: para a pessoa mostrar como quer a tela (apagar, mudar texto, subir/descer, notas)
+   e baixar um HTML com a tela editada e a lista das mudanças, para mandar de volta. Não muda o painel de verdade. */
+(function () {
+  var ED = { on: false, sel: null, hover: null, editando: null, log: [], desfazer: [] };
+  var bar = null;
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function curto(t, n) { t = String(t || "").replace(/\s+/g, " ").trim(); return t.length > (n || 70) ? t.slice(0, (n || 70) - 1) + "…" : t; }
+  function fora(el) { return !el || el.closest("#edBar") || el.closest(".ed-nota") || el === document.body || el === document.documentElement; }
+  // onde fica o elemento, em palavras: o título do bloco + o texto do próprio elemento
+  function titulo(el) {
+    var b = el.closest(".panel, section, details, header, .bar, .tr-comp-item, .farmrow, .cc-box");
+    var h = b && b.querySelector("h1, h2, h3, h4, summary");
+    return h ? curto(h.innerText, 40) : "";
+  }
+  function caminho(el) {
+    var partes = [];
+    for (var x = el; x && x !== document.body && partes.length < 6; x = x.parentElement) {
+      var p = x.tagName.toLowerCase();
+      if (x.id) { p += "#" + x.id; partes.unshift(p); break; }
+      var cl = (typeof x.className === "string" ? x.className : "").split(/\s+/).filter(function (c) { return c && !/^ed-/.test(c); }).slice(0, 2);
+      if (cl.length) p += "." + cl.join(".");
+      partes.unshift(p);
+    }
+    return partes.join(" > ");
+  }
+  function descrever(el) {
+    var t = curto(el.innerText || el.getAttribute("aria-label") || el.getAttribute("title") || "", 60), tt = titulo(el);
+    return (tt ? tt + " › " : "") + (t ? "“" + t + "”" : "<" + el.tagName.toLowerCase() + ">");
+  }
+  function registrar(m) { m.n = ED.log.length + 1; m.onde = m.onde || descrever(m.el); m.caminho = caminho(m.el); ED.log.push(m); ED.desfazer.push(m); pintarBarra(); }
+
+  function selecionar(el) {
+    if (ED.sel) ED.sel.classList.remove("ed-sel");
+    ED.sel = el; if (el) el.classList.add("ed-sel");
+    pintarBarra();
+  }
+  function pintarBarra() {
+    if (!bar) return;
+    bar.querySelector("#edSel").textContent = ED.sel ? descrever(ED.sel) : "Clique em qualquer coisa da tela para escolher.";
+    bar.querySelectorAll("[data-a=pai],[data-a=texto],[data-a=apagar],[data-a=subir],[data-a=descer],[data-a=nota]").forEach(function (b) { b.disabled = !ED.sel; });
+    bar.querySelector("[data-a=desfazer]").disabled = !ED.desfazer.length;
+    bar.querySelector("#edN").textContent = ED.log.length + (ED.log.length === 1 ? " mudança" : " mudanças");
+  }
+  function editarTexto(el) {
+    if (!el || ED.editando) return;
+    ED.editando = el; var antes = el.innerText;
+    el.setAttribute("contenteditable", "true"); el.classList.add("ed-editando"); el.focus();
+    var fim = function () {
+      el.removeEventListener("blur", fim); el.removeAttribute("contenteditable"); el.classList.remove("ed-editando"); ED.editando = null;
+      if (el.innerText !== antes) registrar({ tipo: "texto", el: el, antes: curto(antes, 300), depois: curto(el.innerText, 300), voltar: function () { el.innerText = antes; } });
+    };
+    el.addEventListener("blur", fim);
+  }
+  function apagar(el) {
+    var disp = el.style.display;
+    el.style.display = "none"; el.setAttribute("data-ed-apagado", "1");
+    registrar({ tipo: "apagar", el: el, texto: curto(el.innerText, 120), voltar: function () { el.style.display = disp; el.removeAttribute("data-ed-apagado"); } });
+    selecionar(null);
+  }
+  function mover(el, dir) {
+    var irmao = dir < 0 ? el.previousElementSibling : el.nextElementSibling;
+    while (irmao && (irmao.style.display === "none" || irmao.hidden)) irmao = dir < 0 ? irmao.previousElementSibling : irmao.nextElementSibling;
+    if (!irmao) return;
+    var pai = el.parentNode, ref = el.nextSibling;
+    if (dir < 0) pai.insertBefore(el, irmao); else pai.insertBefore(el, irmao.nextSibling);
+    registrar({ tipo: dir < 0 ? "subir" : "descer", el: el, texto: (dir < 0 ? "para antes de " : "para depois de ") + descrever(irmao), voltar: function () { pai.insertBefore(el, ref); } });
+  }
+  function nota(el) {
+    var t = window.prompt("Escreva o que você quer mudar aqui (ex.: “deixar maior”, “trocar a cor”, “mover para o lado do mapa”):", "");
+    if (!t) return;
+    var n = document.createElement("div"); n.className = "ed-nota"; n.textContent = "✎ " + t;
+    el.insertAdjacentElement("afterend", n);
+    registrar({ tipo: "nota", el: el, texto: t, voltar: function () { n.remove(); } });
+  }
+  function desfazer() { var m = ED.desfazer.pop(); if (!m) return; m.voltar(); ED.log.splice(ED.log.indexOf(m), 1); ED.log.forEach(function (x, i) { x.n = i + 1; }); pintarBarra(); }
+
+  // salva uma cópia parada da tela (sem os scripts) com a lista das mudanças em cima
+  function salvar() {
+    if (ED.editando) ED.editando.blur();
+    var copia = document.documentElement.cloneNode(true);
+    copia.querySelectorAll("script:not([type='application/json'])").forEach(function (s) { s.remove(); });
+    copia.querySelectorAll("#painel-config, #edBar, #tip, #start, .cc[hidden], #pk").forEach(function (s) { s.remove(); });
+    copia.querySelectorAll(".ed-sel, .ed-hover").forEach(function (x) { x.classList.remove("ed-sel", "ed-hover"); });
+    var lista = ED.log.map(function (m) { return { n: m.n, tipo: m.tipo, onde: m.onde, caminho: m.caminho, antes: m.antes, depois: m.depois, texto: m.texto }; });
+    var NOME = { apagar: "Apagar", texto: "Mudar texto", nota: "Nota", subir: "Subir", descer: "Descer" };
+    var caixa = document.createElement("div");
+    caixa.setAttribute("style", "position:relative;z-index:9999;background:#fff8d6;border:2px solid #c9a400;color:#12201a;font:14px/1.45 system-ui,sans-serif;padding:14px 18px;margin:12px;border-radius:10px");
+    caixa.innerHTML = "<b style='font-size:16px'>Pedido de mudanças (" + lista.length + ")</b> — feito em " + new Date().toLocaleString("pt-BR") + "<ol style='margin:8px 0 0 18px;padding:0'>" +
+      lista.map(function (m) { return "<li><b>" + NOME[m.tipo] + "</b>: " + esc(m.onde) + (m.tipo === "texto" ? "<br>de “" + esc(m.antes) + "”<br>para “" + esc(m.depois) + "”" : m.texto ? " — " + esc(m.texto) : "") + "</li>"; }).join("") + "</ol>";
+    copia.querySelector("body").insertBefore(caixa, copia.querySelector("body").firstChild);
+    var j = document.createElement("script"); j.type = "application/json"; j.id = "pedido-mudancas"; j.textContent = JSON.stringify(lista, null, 1).replace(/</g, "\\u003c");
+    copia.querySelector("body").appendChild(j);
+    var html = "<!doctype html>\n" + copia.outerHTML;
+    var a = document.createElement("a"), d = new Date();
+    a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+    a.download = "pedido-de-mudancas-" + d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0") + ".html";
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
+  function ligar() {
+    if (ED.on) return;
+    ED.on = true; document.documentElement.classList.add("ed-on");
+    bar = document.createElement("div"); bar.id = "edBar"; bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Modo edição");
+    bar.innerHTML = '<div class="ed-l1"><b>Modo edição</b><span id="edSel"></span></div>' +
+      '<div class="ed-l2"><button type="button" data-a="pai" title="Escolher o bloco maior em volta">Bloco de fora</button><button type="button" data-a="texto">Editar texto</button><button type="button" data-a="apagar">Apagar</button>' +
+      '<button type="button" data-a="subir" title="Mover para antes">↑ Subir</button><button type="button" data-a="descer" title="Mover para depois">↓ Descer</button><button type="button" data-a="nota">Escrever nota</button>' +
+      '<button type="button" data-a="desfazer">Desfazer</button><span id="edN"></span><button type="button" data-a="salvar" class="ed-solid">Salvar e baixar</button><button type="button" data-a="sair">Sair</button></div>' +
+      '<div class="ed-l3">Clique para escolher; clique duas vezes num texto para editar. Tecla Delete apaga, Ctrl+Z desfaz. Use de preferência a <b>demonstração</b>, para não mandar dado da empresa.</div>';
+    document.body.appendChild(bar);
+    bar.addEventListener("click", function (e) {
+      var b = e.target.closest("button[data-a]"); if (!b || b.disabled) return;
+      var a = b.getAttribute("data-a"), el = ED.sel;
+      if (a === "pai" && el && el.parentElement && !fora(el.parentElement)) selecionar(el.parentElement);
+      else if (a === "texto" && el) editarTexto(el);
+      else if (a === "apagar" && el) apagar(el);
+      else if (a === "subir" && el) mover(el, -1);
+      else if (a === "descer" && el) mover(el, 1);
+      else if (a === "nota" && el) nota(el);
+      else if (a === "desfazer") desfazer();
+      else if (a === "salvar") salvar();
+      else if (a === "sair") desligar();
+    });
+    pintarBarra();
+  }
+  function desligar() {
+    if (ED.log.length && !window.confirm("Sair do modo edição? As mudanças continuam na tela até recarregar a página; o que não foi salvo não vai junto.")) return;
+    ED.on = false; document.documentElement.classList.remove("ed-on"); selecionar(null);
+    if (ED.hover) ED.hover.classList.remove("ed-hover");
+    if (bar) bar.remove(); bar = null;
+  }
+  // enquanto edita, o clique escolhe o elemento em vez de apertar o botão / mexer no mapa
+  ["click", "mousedown", "pointerdown", "dblclick", "submit", "change"].forEach(function (tipo) {
+    document.addEventListener(tipo, function (e) {
+      if (!ED.on || !e.isTrusted || fora(e.target)) return; // cliques do próprio painel (ex.: baixar o arquivo) passam
+      if (ED.editando && ED.editando.contains(e.target)) return;
+      e.preventDefault(); e.stopPropagation();
+      if (tipo === "click") selecionar(e.target);
+      if (tipo === "dblclick") { selecionar(e.target); editarTexto(e.target); }
+    }, true);
+  });
+  document.addEventListener("mouseover", function (e) {
+    if (!ED.on || fora(e.target)) return;
+    if (ED.hover) ED.hover.classList.remove("ed-hover");
+    ED.hover = e.target; ED.hover.classList.add("ed-hover");
+  }, true);
+  document.addEventListener("keydown", function (e) {
+    if (!ED.on || ED.editando) return;
+    if ((e.key === "Delete" || e.key === "Backspace") && ED.sel && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); apagar(ED.sel); }
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); desfazer(); }
+    if (e.key === "Escape") selecionar(null);
+  }, true);
+  window.addEventListener("beforeunload", function (e) { if (ED.on && ED.log.length) { e.preventDefault(); e.returnValue = ""; } });
+  var botao = document.getElementById("btnEditor");
+  if (botao) botao.addEventListener("click", function () { var c = document.getElementById("cfgGeral"); if (c) c.hidden = true; ligar(); });
+  if (/[?&]editar\b/.test(location.search)) setTimeout(ligar, 800);
 })();
 </script>
 </body>

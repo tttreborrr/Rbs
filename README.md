@@ -44,6 +44,10 @@ O botão **Arquivos**, no topo, abre uma janela com:
 
 `demo/painel-chuva-demo.html` é o mesmo painel já carregado com 12 fazendas, talhões, estradas, operações e transporte **inventados**, para ver como fica sem precisar das planilhas. Ele guarda tudo num espaço separado do navegador, então não mistura com o painel de verdade. É gerado com `python3 demo/gerar-demo.py` (rode de novo depois de mudar o `painel-chuva.html`). Não é para levar para a TI: o arquivo para a empresa continua sendo o `painel-chuva.html`.
 
+## Modo edição (para pedir mudanças na tela)
+
+Em **⚙ Configurações › Pedir mudanças na tela › Abrir modo edição** (ou abrindo o arquivo com `?editar` no fim do endereço) aparece uma barra embaixo. Clique em qualquer coisa da tela para escolher (**Bloco de fora** escolhe o bloco maior em volta) e use: **Editar texto** (ou dois cliques no texto), **Apagar** (ou tecla Delete), **↑ Subir** / **↓ Descer**, **Escrever nota** (um bilhete amarelo com o que você quer) e **Desfazer** (ou Ctrl+Z). Enquanto o modo está ligado, os botões do painel não funcionam (o clique só escolhe). **Salvar e baixar** gera `pedido-de-mudancas-AAAA-MM-DD.html`: uma cópia parada da tela já editada, com a lista numerada das mudanças em cima, para mandar para quem faz o painel. Nada muda no painel de verdade; recarregar a página volta tudo. Use de preferência a demonstração, para não mandar dado da empresa.
+
 ## Abertura e configurações
 
 O painel abre direto com **todas as fazendas da lista**; a frente é escolhida no filtro "Frente" lá em cima. A tela de abertura só aparece quando ainda não há lista de fazendas (para carregar a primeira).

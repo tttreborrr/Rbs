@@ -3279,6 +3279,13 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       try { var rs = await percorrerPlanilha(cs[0].x.f, [sk], false, cs[0].aba); if (rs) sit[sk] = { tipo: sk, nome: cs[0].x.caminho, aba: rs.aba || "", itens: rs.itens, nLinhas: rs.nLinhas, temCto: rs.temCto, amostra: rs.amostra }; }
       catch (e) { erros.push(cs[0].x.caminho + ": " + e.message); }
     }
+    var candP = tipos.filter(function (t) { return t.tipo === "trPlan"; }).sort(function (a, b) { return (prefAba("trPlan")(b) - prefAba("trPlan")(a)) || (b.x.f.lastModified - a.x.f.lastModified); });
+    var candR = tipos.filter(function (t) { return t.tipo === "trReal"; }).sort(function (a, b) { return (prefAba("trReal")(b) - prefAba("trReal")(a)) || (b.x.f.lastModified - a.x.f.lastModified); });
+    if (candP.length || candR.length) { // planejado e real em abas separadas: têm a preferência
+      try { transp = await dadosRitmo(candP.length ? { file: candP[0].x.f, aba: candP[0].aba } : null, candR.length ? { file: candR[0].x.f, aba: candR[0].aba } : null); }
+      catch (e) { erros.push("ritmo de transporte: " + e.message); }
+      candT = [];
+    }
     if (candT.length) {
       try { var rt = await percorrerPlanilha(candT[0].x.f, ["transporte"], false, candT[0].aba); if (rt) transp = { nome: candT[0].x.caminho, aba: rt.aba, unidade: rt.unidade, linhas: rt.linhas, nLinhas: rt.nLinhas, dims: rt.dims, amostra: rt.amostra }; }
       catch (e) { erros.push(candT[0].x.caminho + ": " + e.message); }
@@ -3582,7 +3589,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   function tirarSit(tipo) { usarSit(tipo, null, true); setMsg("Lista de " + NOME_TIPO[tipo] + " tirada.", "", 4000); }
   function lerSit(tipo, f, aba) {
     return percorrerPlanilha(f, [tipo], false, aba).then(function (r) {
-      if (!r) throw new Error("não achei a coluna do talhão");
+      if (!r) throw new Error("não achei talhões (a aba está vazia ou sem a coluna do talhão)");
       usarSit(tipo, { tipo: tipo, nome: f.name, aba: r.aba || "", itens: r.itens, nLinhas: r.nLinhas, temCto: r.temCto, amostra: r.amostra }, true);
       var x = SIT[tipo];
       setMsg(x.itens.length + " talhões de " + NOME_TIPO[tipo] + " lidos de " + esc(f.name) + (OPS ? "; " + x.achados + " achados na planilha de TPC" + (x.achados < x.itens.length ? " (os outros não aparecem no mapa)" : "") + (x.temCto ? "; " + x.valendo + (tipo === "trFim" ? " com CTO (finalizados)" : " ainda sem CTO (com grua)") : "") : "; carregue a planilha de TPC para ligar aos talhões") + ".", x.achados < x.itens.length ? "warn" : "", 8000);
@@ -3701,9 +3708,9 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var lin = AREAS.geo.features.slice(0, 20).map(function (f) { var p = f.properties || {}; return cab.map(function (k) { return p[k] == null ? "" : String(p[k]); }); });
     return { cab: cab, linhas: lin, cols: cols, auto: auto, arquivo: AREAS.nome, nTalhoes: AREAS.geo.features.length };
   }
-  function amostraDe(tipo) { return tipo === "fazendas" ? AMOSTRA_FAZ : tipo === "operacoes" ? (OPS && OPS.amostra) : tipo === "shape" ? amostraShape() : tipo === "transporte" ? (TRANSP && TRANSP.amostra) : SIT[tipo] ? SIT[tipo].amostra : null; }
+  function amostraDe(tipo) { return tipo === "fazendas" ? AMOSTRA_FAZ : tipo === "operacoes" ? (OPS && OPS.amostra) : tipo === "shape" ? amostraShape() : tipo === "transporte" ? (TRANSP && TRANSP.amostra) : tipo === "trPlan" ? (TRANSP && TRANSP.ladoP && TRANSP.ladoP.amostra) : tipo === "trReal" ? (TRANSP && TRANSP.ladoR && TRANSP.ladoR.amostra) : SIT[tipo] ? SIT[tipo].amostra : null; }
   function abrirConferencia(tipo) {
-    var tipos = ["fazendas", "operacoes", "shape", "transporte", "trHoje", "trFim"].filter(function (t) { return amostraDe(t); });
+    var tipos = ["fazendas", "operacoes", "shape", "transporte", "trPlan", "trReal", "trHoje", "trFim"].filter(function (t) { return amostraDe(t); });
     if (!tipos.length) { setMsg("Carregue uma planilha primeiro. Depois dá para conferir as colunas dela aqui.", "", 6000); return; }
     CC.tipo = tipos.indexOf(tipo) >= 0 ? tipo : tipos[0];
     document.getElementById("ccTipos").innerHTML = tipos.map(function (t) { return '<button type="button" data-t="' + t + '">' + NOMES_PLAN[t] + "</button>"; }).join("");
@@ -3783,12 +3790,14 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   function fecharConferencia() { document.getElementById("cc").hidden = true; }
   function relerTipo(tipo) {
     if (tipo === "shape") { ligarTalhoes(); ligarAreas(); painelAreas(); painelOps(); desenharAreas(); renderOps(); setMsg("Talhões do shape ligados de novo: " + (OPS ? (OPS.ligados || 0) + " com informação da planilha." : "carregue a planilha de TPC."), "", 6000); return; }
+    if (tipo === "trPlan" || tipo === "trReal") { if (ARQ[tipo]) { var o2 = {}; o2[tipo] = { file: ARQ[tipo], aba: ARQ_ABA[tipo] }; lerRitmo(o2.trPlan, o2.trReal); return; } }
     var f = ARQ[tipo], inp = { fazendas: "xlsFile", operacoes: "opsFile", transporte: "trFile" }[tipo];
     if (!f && !inp) { setMsg("Escolha a planilha de novo em <b>Arquivos</b> para ler com as colunas que você marcou.", "", 8000); abrirArq(); return; }
     if (!f) { setMsg("Escolha a planilha de novo para ler com as colunas que você marcou.", "", 8000); document.getElementById(inp).click(); return; }
     if (tipo === "fazendas") { importarArquivo(f, ARQ_ABA.fazendas); return; }
     if (tipo === "operacoes") { lerOps(f, ARQ_ABA.operacoes); return; }
     if (SIT_TIPOS[tipo]) { lerSit(tipo, f, ARQ_ABA[tipo]); return; }
+    if (tipo === "trPlan" || tipo === "trReal") { var o = {}; o[tipo] = { file: f, aba: ARQ_ABA[tipo] }; lerRitmo(o.trPlan, o.trReal); return; }
     lerTransp(f, ARQ_ABA.transporte);
   }
   document.getElementById("ccTipos").addEventListener("click", function (e) { var b = e.target.closest("button[data-t]"); if (b) { CC.tipo = b.getAttribute("data-t"); desenharConferencia(); } });
@@ -3813,13 +3822,14 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
   document.addEventListener("click", function (e) { var b = e.target.closest("[data-cc]"); if (b) abrirConferencia(b.getAttribute("data-cc")); });
 
   // ---------- janela Arquivos: pasta ou um arquivo (e uma aba) para cada planilha ----------
-  var ARQSEL = {}, ARQ_TIPOS = [["fazendas", "Lista de fazendas"], ["operacoes", "Planilha de TPC"], ["transporte", "Ritmo de transporte"], ["trHoje", "Transporte hoje<small>talhões com a grua</small>"], ["trFim", "Transporte finalizado<small>talhões já finalizados</small>"]];
-  var NOME_TIPO = { fazendas: "lista de fazendas", operacoes: "TPC", transporte: "ritmo de transporte", trHoje: "transporte hoje", trFim: "transporte finalizado" };
+  var ARQSEL = {}, ARQ_TIPOS = [["fazendas", "Lista de fazendas"], ["operacoes", "Planilha de TPC"], ["trPlan", "Ritmo: planejado<small>aba com o volume planejado</small>"], ["trReal", "Ritmo: real<small>aba com o volume real</small>"], ["trHoje", "Transporte hoje<small>talhões com a grua</small>"], ["trFim", "Transporte finalizado<small>talhões já finalizados</small>"]];
+  var NOME_TIPO = { fazendas: "lista de fazendas", operacoes: "TPC", transporte: "ritmo (planejado e real juntos)", trPlan: "ritmo planejado", trReal: "ritmo real", trHoje: "transporte hoje", trFim: "transporte finalizado" };
   var arqLinhaEscolhendo = null;
   function atualAtual(tipo) {
     if (tipo === "fazendas") { var n = parseTalhoes(state.text).length; return n ? n + " fazendas" + (AMOSTRA_FAZ && AMOSTRA_FAZ.arquivo ? " de " + AMOSTRA_FAZ.arquivo + (AMOSTRA_FAZ.aba ? " (aba " + AMOSTRA_FAZ.aba + ")" : "") : "") : "nenhuma"; }
     if (tipo === "operacoes") return OPS ? OPS.nome + (OPS.aba ? " (aba " + OPS.aba + ")" : "") : "nenhuma";
     if (SIT_TIPOS[tipo]) { var x = SIT[tipo]; return x ? x.nome + (x.aba ? " (aba " + x.aba + ")" : "") + ", " + x.itens.length + " talhões" + (OPS ? " (" + (x.achados || 0) + " achados na planilha de TPC" + (x.temCto ? "; " + (x.valendo || 0) + (tipo === "trFim" ? " com CTO" : " sem CTO") : "") + ")" : "") : "nenhuma"; }
+    if (tipo === "trPlan" || tipo === "trReal") { var X = TRANSP && (tipo === "trPlan" ? TRANSP.ladoP : TRANSP.ladoR); return X ? X.nomeAba + ", " + X.nLinhas.toLocaleString("pt-BR") + " linhas" : TRANSP && !TRANSP.ladoP && !TRANSP.ladoR ? TRANSP.nome + (TRANSP.aba ? " (aba " + TRANSP.aba + ")" : "") + " (planejado e real juntos)" : "nenhuma"; }
     return TRANSP ? TRANSP.nome + (TRANSP.aba ? " (aba " + TRANSP.aba + ")" : "") : "nenhuma";
   }
   function desenharArq() {
@@ -3862,7 +3872,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     var tipo = arqLinhaEscolhendo, av = document.getElementById("arqAviso");
     av.textContent = "Lendo as abas de " + f.name + "…";
     detectarAbas(f).then(function (abas) {
-      var achou = function (tp) { var a = abas.filter(function (x) { return x.tipo === tp; })[0]; return a ? a.nome : null; };
+      var achou = function (tp) { var a = abas.filter(function (x) { return x.tipo === tp; })[0] || (tp === "trPlan" ? abas.filter(function (x) { return x.tipo === "transporte"; })[0] : null); return a ? a.nome : null; };
       ARQSEL[tipo] = { file: f, abas: abas, aba: achou(tipo) != null ? achou(tipo) : (state.abas[tipo] && abas.some(function (a) { return a.nome === state.abas[tipo]; }) ? state.abas[tipo] : abas[0].nome) };
       // planilha com várias abas: preenche as outras linhas vazias com as abas reconhecidas
       ARQ_TIPOS.forEach(function (t) { if (t[0] !== tipo && !ARQSEL[t[0]] && achou(t[0]) != null) ARQSEL[t[0]] = { file: f, abas: abas, aba: achou(t[0]) }; });
@@ -3876,11 +3886,16 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     fila.forEach(function (tipo) { state.abas[tipo] = ARQSEL[tipo].aba; }); save();
     fecharArq();
     // uma de cada vez: lista de fazendas primeiro (as outras dependem dela)
-    var ordem = ["fazendas", "operacoes", "transporte", "trHoje", "trFim"].filter(function (t) { return fila.indexOf(t) >= 0; }), i = 0;
+    // planejado e real são lidos juntos; uma aba com os dois (formato antigo) escolhida no planejado também serve
+    var ordem = ["fazendas", "operacoes", "ritmo", "trHoje", "trFim"].filter(function (t) { return t === "ritmo" ? fila.indexOf("trPlan") >= 0 || fila.indexOf("trReal") >= 0 : fila.indexOf(t) >= 0; }), i = 0;
+    var selDe = function (t) { return fila.indexOf(t) >= 0 ? ARQSEL[t] : null; };
     (function proxima() {
       if (i >= ordem.length) { ARQSEL = {}; return; }
-      var tipo = ordem[i++], sel = ARQSEL[tipo], aba = sel.aba || undefined;
-      var p = tipo === "fazendas" ? Promise.resolve(importarArquivo(sel.file, aba)) : tipo === "operacoes" ? lerOps(sel.file, aba) : SIT_TIPOS[tipo] ? lerSit(tipo, sel.file, aba) : lerTransp(sel.file, aba);
+      var tipo = ordem[i++], sel = ARQSEL[tipo] || {}, aba = sel.aba || undefined;
+      var p = tipo === "ritmo" ? (function () {
+          var sP = selDe("trPlan"), sR = selDe("trReal"), velho = sP && (sP.abas.filter(function (a) { return a.nome === sP.aba; })[0] || {}).tipo === "transporte";
+          return velho ? lerTransp(sP.file, sP.aba || undefined) : lerRitmo(sP, sR);
+        })() : tipo === "fazendas" ? Promise.resolve(importarArquivo(sel.file, aba)) : tipo === "operacoes" ? lerOps(sel.file, aba) : SIT_TIPOS[tipo] ? lerSit(tipo, sel.file, aba) : lerTransp(sel.file, aba);
       Promise.resolve(p).then(function () { setTimeout(proxima, 400); });
     })();
   });
@@ -4287,9 +4302,11 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     shape: [["projeto", "Código do projeto (fazenda)", 1], ["talhao", "Número do talhão", 1], ["id", "ID completo do talhão (se tiver)"]],
     transporte: [["previsto", "Previsto", 1], ["real", "Real", 1], ["data", "Data"], ["frente", "Frente"], ["fazenda", "Fazenda / projeto"], ["talhao", "Talhão"], ["operacao", "Operação"], ["madeira", "Tipo de madeira (chuva / seca)"]]
   };
+  CAMPOS.trPlan = [["valor", "Volume planejado", 1], ["data", "Data", 1], ["fazenda", "Fazenda / projeto"], ["talhao", "Talhão"], ["frente", "Frente"], ["madeira", "Tipo de madeira (chuva / seca)"]];
+  CAMPOS.trReal = [["valor", "Volume real", 1], ["data", "Data", 1], ["fazenda", "Fazenda / projeto"], ["talhao", "Talhão"], ["frente", "Frente"], ["madeira", "Tipo de madeira (chuva / seca)"]];
   CAMPOS.trHoje = CAMPOS.trFim = [["projeto", "Código do projeto (fazenda)"], ["talhao", "Talhão"], ["id", "ID completo do talhão"], ["nomeProj", "Nome do projeto / fazenda"],
     ["data", "Data da operação"], ["cto", "Data do CTO<small>com CTO = transporte finalizado</small>"]];
-  var NOMES_PLAN = { fazendas: "Lista de fazendas", operacoes: "Planilha de TPC", shape: "Shape dos talhões", transporte: "Planilha de transporte", trHoje: "Transporte hoje", trFim: "Transporte finalizado" };
+  var NOMES_PLAN = { fazendas: "Lista de fazendas", operacoes: "Planilha de TPC", shape: "Shape dos talhões", transporte: "Planilha de transporte", trHoje: "Transporte hoje", trFim: "Transporte finalizado", trPlan: "Ritmo: planejado", trReal: "Ritmo: real" };
   // aplica as colunas escolhidas na conferência (guardadas pelo nome do cabeçalho); o resto fica automático
   function mapear(tipo, cab, auto) {
     var esc = (state.colunas && state.colunas[tipo]) || {}, cols = {};
@@ -4392,13 +4409,15 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       };
     };
   }
-  var LEITORES = { fazendas: leitorFazendas, operacoes: leitorOperacoes, transporte: leitorTransporte, trHoje: leitorLista("trHoje"), trFim: leitorLista("trFim") };
+  var LEITORES = { fazendas: leitorFazendas, operacoes: leitorOperacoes, transporte: leitorTransporte, trHoje: leitorLista("trHoje"), trFim: leitorLista("trFim"), trPlan: leitorLado("trPlan"), trReal: leitorLado("trReal") };
   // pelo nome da aba (ou do arquivo .csv): qual lista é
   var RE_ABA_FIM = /final|conclu|encerr|termin/, RE_ABA_HOJE = /hoje|andamento|atual|em.?transp|carreg|grua/;
   function tiposPorNome(nome) {
     var n = normTxt(nome), base = ["fazendas", "transporte", "operacoes"];
     if (RE_ABA_FIM.test(n)) return ["trFim"].concat(base);
     if (RE_ABA_HOJE.test(n)) return ["trHoje"].concat(base);
+    if (/planej|previst|program/.test(n)) return ["transporte", "trPlan"].concat(base);
+    if (/(^|[^a-z])real|realiz/.test(n)) return ["transporte", "trReal"].concat(base);
     return base; // aba sem esses nomes não vira lista sozinha (dá para escolher a aba na janela Arquivos)
   }
   // procura o cabeçalho nas 15 primeiras linhas e passa o resto para o leitor certo
@@ -4570,6 +4589,74 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
       }
     };
   }
+  // ritmo em duas abas: uma só com o planejado (T_Planejado) e outra só com o real (T_Real)
+  function leitorLado(tipo) {
+    var lado = tipo === "trPlan" ? "p" : "r";
+    return function (cab) {
+      var M = mapear(tipo, cab, {
+        valor: acharCol(cab, lado === "p" ? [/previst/, /planej/, /^vol.*transp/, /volume.?transp/, /^volume/, /^vol/, /m3|m³/] : [/^real/, /realiz/, /vol.*ajust/, /^vol.*transp/, /^volume/, /^vol/, /m3|m³/]),
+        data: acharCol(cab, [/data.?transp/, /data.?fim/, /data.?carreg/, /^data/, /^dia$/, /data/]),
+        frente: acharCol(cab, [/frente/, /modulo/, /regiao/]),
+        fazenda: acharCol(cab, [/^id.?proj/, /^cd.?proj/, /^cod.*proj/, /^id.?faz/, /^projeto$/, /fazenda/, /projeto/]),
+        talhao: acharCol(cab, [/^id.?talh/, /^cd.?talh/, /^cod.*talh/, /talh/]),
+        madeira: acharCol(cab, [/^chuva$/, /tipo.?d?e?.?madeira/, /madeira/, /chuva.?seca|seca.?chuva/]) }), C = M.cols;
+      if (C.valor < 0 || C.data < 0) return null;
+      if (acharCol(cab, [/previst/, /planej/]) >= 0 && acharCol(cab, [/^real/, /realiz/]) >= 0) return null; // as duas numa aba só: é o outro formato
+      var mapa = {}, n = 0, txt = function (i, l) { return i >= 0 ? String(l[i] == null ? "" : l[i]).trim() : ""; };
+      return {
+        tipo: tipo, mapa: M,
+        linha: function (l) {
+          var v = num(l[C.valor]); if (isNaN(v)) return;
+          var d = dataDe(l[C.data]), fr = txt(C.frente, l), fz = txt(C.fazenda, l), tl = txt(C.talhao, l);
+          var mdT = normTxt(txt(C.madeira, l)), md = /chuva/.test(mdT) ? "chuva" : /seca|seco/.test(mdT) ? "seca" : "";
+          var k = (d ? +d : "") + "|" + fr + "|" + fz + "|" + tl + "|" + md;
+          var o = mapa[k] || (mapa[k] = { d: d ? +d : null, fr: fr, fz: fz, tl: tl, op: "", md: md, v: 0 });
+          o.v += v; n++;
+        },
+        resultado: function () { var ls = Object.keys(mapa).map(function (k) { return mapa[k]; }); return ls.length ? { lado: lado, linhas: ls, nLinhas: n, temFrente: C.frente >= 0, temTalhao: C.talhao >= 0, temMadeira: C.madeira >= 0 } : null; }
+      };
+    };
+  }
+  // junta o planejado e o real por dia + fazenda + talhão; frente e tipo de madeira que faltam num lado vêm do outro
+  function juntarLados(P, R) {
+    var frDe = {}, mdDe = {}, out = {}, kt = function (l) { return normProj(l.fz) + "|" + normTalh(l.tl); };
+    [P, R].forEach(function (X) { if (X) X.linhas.forEach(function (l) { if (l.fr && l.fz) frDe[normProj(l.fz)] = l.fr; if (l.md && l.tl) mdDe[kt(l)] = l.md; }); });
+    [P, R].forEach(function (X) {
+      if (!X) return;
+      X.linhas.forEach(function (l) {
+        var fr = l.fr || frDe[normProj(l.fz)] || "", md = l.md || (l.tl ? mdDe[kt(l)] || "" : "");
+        var k = (l.d == null ? "" : l.d) + "|" + normProj(l.fz) + "|" + normTalh(l.tl) + "|" + md;
+        var o = out[k] || (out[k] = { d: l.d, fr: fr, fz: l.fz, tl: l.tl, op: "", md: md, p: 0, r: 0 });
+        if (!o.fr && fr) o.fr = fr;
+        o[X.lado] += l.v;
+      });
+    });
+    var linhas = Object.keys(out).map(function (k) { return out[k]; });
+    var tem = function (c) { return !!((P && P[c]) || (R && R[c])); };
+    return { linhas: linhas, unidade: "m³", nLinhas: (P ? P.nLinhas : 0) + (R ? R.nLinhas : 0),
+      dims: { data: true, frente: tem("temFrente"), fazenda: true, talhao: tem("temTalhao"), operacao: false, madeira: linhas.some(function (l) { return l.md; }) } };
+  }
+  // lê a aba do planejado e a do real (qualquer uma pode faltar: usa a guardada de antes)
+  function lerRitmo(selP, selR) {
+    document.getElementById("trCorpo").innerHTML = '<p class="tr-vazio">Lendo o planejado e o real…</p>';
+    return dadosRitmo(selP, selR).then(function (d) {
+      usarTransporte(d, true);
+      var P = d.ladoP, R = d.ladoR;
+      setMsg("Ritmo de transporte: " + (P ? P.nLinhas.toLocaleString("pt-BR") + " linhas de planejado" : "sem planejado") + " e " + (R ? R.nLinhas.toLocaleString("pt-BR") + " linhas de real" : "sem real") + ".", P && R ? "" : "warn", 7000);
+    }).catch(function (err) { renderTransporte(); setMsg("Não foi possível ler o ritmo de transporte: " + esc(err.message) + ".", "err", 10000); });
+  }
+  function dadosRitmo(selP, selR) {
+    var ler = function (sel, tipo) { return sel ? percorrerPlanilha(sel.file, [tipo], false, sel.aba || undefined) : Promise.resolve(null); };
+    return Promise.all([ler(selP, "trPlan"), ler(selR, "trReal")]).then(function (r) {
+      var P = r[0] || (selP ? null : TRANSP && TRANSP.ladoP), R = r[1] || (selR ? null : TRANSP && TRANSP.ladoR);
+      if (selP && !r[0]) throw new Error("não achei as colunas do planejado (aba " + (selP.aba || "") + "): precisa de uma coluna de data e uma de volume");
+      if (selR && !r[1]) throw new Error("não achei as colunas do real (aba " + (selR.aba || "") + "): precisa de uma coluna de data e uma de volume");
+      var j = juntarLados(P, R), nome = function (sel, X) { return sel ? sel.file.name + (sel.aba ? " (aba " + sel.aba + ")" : "") : X && X.nomeAba || ""; };
+      if (r[0]) { P.nomeAba = nome(selP); P.amostra = r[0].amostra; }
+      if (r[1]) { R.nomeAba = nome(selR); R.amostra = r[1].amostra; }
+      return Object.assign(j, { nome: [P && "planejado: " + P.nomeAba, R && "real: " + R.nomeAba].filter(Boolean).join(" · "), aba: "", ladoP: P, ladoR: R, amostra: null });
+    });
+  }
   var COR_RITMO = { bom: "#2e9e44", atencao: "#f2c230", ruim: "#d93a2b" };
   var COR_MAD = { chuva: "#1f5c2e", seca: "#8a5a2b", real: "#5d6a62", sem: "#b7bfb9" }; // real: madeira segura (chuva) verde-escuro, de seca marrom; sem divisão, cinza
   function ritmo(p, r) { var pct = p > 0 ? r / p * 100 : null; return { pct: pct, st: pct == null ? null : pct >= 100 ? "bom" : pct >= 90 ? "atencao" : "ruim" }; }
@@ -4592,7 +4679,8 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     }
     return cacheFaz.idx["#" + normProj(v)] || cacheFaz.idx[normTxt(v)] || null;
   }
-  function frenteDe(l) { if (l.fr) return l.fr; var f = infoFazenda(l.fz); return f ? f.regiao : ""; }
+  // frente: a da lista de fazendas (a mesma do filtro do topo); se a fazenda não estiver na lista, a da planilha
+  function frenteDe(l) { var f = infoFazenda(l.fz); return f && f.regiao ? f.regiao : l.fr || ""; }
   function nomeFz(v) { var f = infoFazenda(v); return f ? f.nome.replace(/\s-\s*[^-]+$/, "") + (/^\d+$/.test(String(v).trim()) ? " #" + String(v).trim() : "") : String(v); }
   function normalizarTransp(d) {
     if (d.dims) return d;
@@ -4800,7 +4888,7 @@ body.reveal .board-head { animation-delay: .1s; } body.reveal .board { animation
     html += "</tbody></table></div>";
     corpo.innerHTML = html + rodapeTr();
 
-    function rodapeTr() { return '<p class="src">Planilha: ' + esc(TRANSP.nome) + (TRANSP.aba ? " (aba " + esc(TRANSP.aba) + ")" : "") + ", " + TRANSP.nLinhas.toLocaleString("pt-BR") + " linhas" + (u ? ", em" + u : "") + ". Para trocar, use ⚙ Configurações.</p>"; }
+    function rodapeTr() { return '<p class="src">Planilha: ' + esc(TRANSP.nome) + (TRANSP.aba ? " (aba " + esc(TRANSP.aba) + ")" : "") + ", " + TRANSP.nLinhas.toLocaleString("pt-BR") + " linhas" + (u ? ", em" + u : "") + ". Para trocar, use Arquivos.</p>"; }
     function escalaDe(bruto) { var passo = Math.pow(10, Math.floor(Math.log10(bruto))); return Math.ceil(bruto / passo * 2) * passo / 2; }
     function legendaTr(media) {
       var grad = [0, 2, state.params.lo, 8, 15, 30].map(function (v) { return corChuva(v); }).join(",");

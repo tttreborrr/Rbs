@@ -86,6 +86,16 @@ No mapa, a **legenda** fica assim: **TPC** (vermelho abaixo de 30 dias, amarelo 
 
 O componente do mapa (Leaflet 1.9.4, licença BSD-2) vem embutido no arquivo; da internet vêm só as imagens do satélite e das ruas (server.arcgisonline.com). Para o mapa continuar leve, os contornos são simplificados ao carregar (tolerância de cerca de 1 metro) e desenhados em canvas.
 
+## Ritmo de transporte com o planejado e o real em abas separadas
+
+Em **Arquivos**, as linhas **Ritmo: planejado** e **Ritmo: real** recebem uma aba cada (podem ser da mesma planilha, por exemplo `T_Planejado` e `T_Real`). O painel reconhece as abas pelo nome ("planejado" / "real").
+
+- **Planejado**: data (`Data transporte`), volume (`Volume transporte`), projeto (`ID Projeto`), talhão (`ID_Talhão`) e o tipo de madeira (`Chuva`: Seca ou Chuva).
+- **Real**: data (`data_fim_carregamento`), volume (`Volume_Ajustado`), projeto (`ID-Projeto`), talhão (`id_talhao`) e a frente (`Frente Carregamento`).
+- Os dois lados são somados por dia, fazenda e talhão. O real usa o tipo de madeira do mesmo talhão no planejado, então a barra do real já sai dividida em madeira segura (chuva) e madeira de seca sem estimar.
+- A frente de cada fazenda vem da lista de fazendas (a mesma do filtro do topo); se a fazenda não estiver na lista, vem da coluna de frente do real.
+- Dá para carregar só um dos lados: o outro continua o que estava guardado. Uma aba com planejado e real juntos (formato antigo) também pode ser escolhida na linha do planejado.
+
 ## Transporte hoje e transporte finalizado
 
 Uma planilha à parte (pode ser um arquivo só com duas abas), carregada em **Arquivos**:
